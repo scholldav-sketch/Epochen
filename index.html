@@ -1066,44 +1066,15 @@
       #skipBar[hidden] {
         display: none;
       }
-      .wthumb {
-        display: block;
-        width: 100%;
-        aspect-ratio: 16/9;
-        object-fit: cover;
+      .wtag {
+        border: 1px solid #a88a2a;
+        background: var(--pan2);
+        color: var(--ink);
         border-radius: 8px;
-        margin-bottom: 6px;
-      }
-      .wgal {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-        gap: 6px;
-        margin-top: 10px;
-      }
-      .wgal figure {
-        margin: 0;
-        opacity: 0.45;
-        filter: grayscale(0.8);
-      }
-      .wgal figure.mine {
-        opacity: 1;
-        filter: none;
-      }
-      .wgal figure.other {
-        opacity: 0.7;
-        filter: grayscale(0.3);
-      }
-      .wgal img {
-        display: block;
-        width: 100%;
-        aspect-ratio: 16/9;
-        object-fit: cover;
-        border-radius: 6px;
-      }
-      .wgal figcaption {
-        font-size: 12px;
-        line-height: 1.25;
-        margin-top: 3px;
+        padding: 4px 10px;
+        min-height: 36px;
+        font: inherit;
+        font-size: 14px;
       }
       .achs {
         display: grid;

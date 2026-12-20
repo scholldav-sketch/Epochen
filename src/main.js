@@ -77,6 +77,7 @@ import {
   legendModal,
   victoryModal,
   aboutModal,
+  wonderView,
   achModal,
   backupModal,
   folderForget,
@@ -411,6 +412,9 @@ document.addEventListener('click', (e) => {
     case 'startscr':
       closeModal();
       $('#start').hidden = false;
+      break;
+    case 'wview':
+      if (BU[arg] && BU[arg].w) wonderView(arg);
       break;
     case 'achs':
       achModal();

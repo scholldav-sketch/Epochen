@@ -388,6 +388,15 @@ export function helpModal() {
     `<ul class="help"><li>Tippe eine Einheit an, dann ein helles Feld zum Ziehen. Rote Ringe zeigen mögliche Angriffe.</li><li>Bis zu <b>fünf eigene Einheiten</b> können auf einem Feld stehen. Mehrmals tippen schaltet durch den Stapel; bei einem Angriff verteidigt die stärkste Einheit.</li><li><b>Zufriedenheit</b> gilt für das ganze Reich. Jede Stadt und jeder Einwohner kostet welche; Tempel, Kolosseen, Luxusgüter und Politiken bringen sie zurück. Ein Luxusgut bringt +2, ausgebaut +4.</li><li>Unter 0 wachsen und produzieren deine Städte langsamer. Ab −10 herrscht Aufruhr: kein Wachstum, keine Siedler – und Rebellen erheben sich.</li><li><b>Kultur</b> schaltet Sozialpolitiken frei. Ab der Industrialisierung wählst du eine <b>Ideologie</b>: Freiheit, Ordnung oder Autokratie.</li><li>Goldene Sterne zeigen gute Stadtplätze, Prozentzahlen über Gegnern deine Siegchance. Arbeiter bauen Straßen und bauen Ressourcen aus (z. B. Feld auf Weizen, Bergwerk auf Gold), Einheiten lassen sich im eigenen Gebiet gegen Gold aufrüsten.</li><li><b>Diplomatie:</b> Ihr startet im Frieden. Krieg muss erklärt werden. Die Stimmung der anderen Reiche, Handel mit Luxusgütern und Friedensverhandlungen findest du unter Diplomatie.</li><li><b>Weltwunder</b> gibt es nur einmal auf der Welt. <b>Schiffe</b> bringen Einheiten über das Meer. <b>Pferde, Kohle und Öl</b> braucht man für Reiter, Fabriken und Panzer.</li><li><b>Bauliste:</b> In der Stadt mit <b>＋</b> mehrere Aufträge vormerken – sie werden nacheinander gebaut. <b>Runden durchspielen:</b> „Runde beenden“ lange drücken – das Spiel läuft weiter, bis etwas Wichtiges passiert.</li><li>Fünf Wege zum Sieg: <b>Herrschaft</b> über die alten Hauptstädte, <b>Kultur</b>, <b>Weltwunder</b>, das <b>Raumschiff</b> oder nach dem Rundenlimit die <b>Punkte</b> – siehe Menü → Siegbedingungen.</li><li><b>Ereignisse</b> verlangen ab und zu eine Entscheidung. <b>Ruinen</b> auf der Karte bergen Schätze, Wissen oder Krieger – manchmal auch einen Hinterhalt. Die anderen <b>Herrscher</b> melden sich mit Forderungen, Bitten und Angeboten; jeder hat ein eigenes Wesen (siehe Diplomatie).</li><li>Jedes <b>Volk</b> hat eine eigene Fähigkeit und eine Spezialeinheit oder ein Spezialgebäude (★ im Technologiebaum). <b>Flüsse</b> bringen +1 Gold.</li></ul><div class="acts"><button class="btn" data-act="leg">Legende der Symbole</button><button class="btn" data-act="mclose">Schließen</button></div>`,
   );
 }
+// Bild eines eigenen Weltwunders ansehen (aus der Gebäudeliste der Stadt)
+export function wonderView(k) {
+  setModalKind('wview');
+  const ct = G.wonders && G.wonders[k] != null ? G.cities.find((x) => x.id === G.wonders[k]) : null;
+  openModal(
+    BU[k].n,
+    `<div style="padding:4px 0 10px">${wImg(k, 480)}</div><p class="sub" style="text-align:center">${ct ? `Steht in ${esc(ct.name)}. ` : ''}${BU[k].d}</p><div class="acts"><button class="btn pri" data-act="mclose" style="flex:1">Schließen</button></div>`,
+  );
+}
 // Erfolge über alle Partien
 export function achModal() {
   setModalKind('achs');
@@ -455,17 +464,7 @@ export function victoryModal() {
 <div class="vic"><h3>🎭 Kultur</h3><p>Sammle im Lauf der Partie ${cg} Kulturpunkte. Monumente, Tempel, Weltwunder und Politiken helfen.</p>
 <p class="hint">${cultOf(p)} von ${cg} Kultur${rivalBest(cultOf)}</p>${bar(cultOf(p) / cg)}</div>
 <div class="vic"><h3>🏛️ Weltwunder</h3><p>Errichte ${VIC.wonders} der ${Object.values(BU).filter((b) => b.w).length} Weltwunder. Jedes gibt es nur einmal auf der Welt.</p>
-<p class="hint">${wondersOf(0)} von ${VIC.wonders} Weltwundern${rivalBest((c) => wondersOf(c.id))}</p>${bar(wondersOf(0) / VIC.wonders)}<div class="wgal">${Object.keys(
-      BU,
-    )
-      .filter((k) => BU[k].w)
-      .map((k) => {
-        const ct = G.wonders && G.wonders[k] != null ? G.cities.find((x) => x.id === G.wonders[k]) : null,
-          mine = ct && ct.civ === 0 && ct.blds[k],
-          other = ct && !mine && ct.blds[k];
-        return `<figure class="${mine ? 'mine' : other ? 'other' : ''}">${WPIC[k] ? `<img src="${WPIC[k]}" alt="">` : ''}<figcaption>${BU[k].n}${mine ? ' ✓' : other ? (met(0, ct.civ) ? ' · ' + nm(civ(ct.civ)) : ' · vergeben') : ''}</figcaption></figure>`;
-      })
-      .join('')}</div></div>
+<p class="hint">${wondersOf(0)} von ${VIC.wonders} Weltwundern${rivalBest((c) => wondersOf(c.id))}</p>${bar(wondersOf(0) / VIC.wonders)}</div>
 <div class="vic"><h3>🚀 Wissenschaft</h3><p>Erforsche die Raumfahrt und baue das Raumschiff (nur in einer Stadt mit Forschungslabor).</p>
 <p class="hint">${mine} von ${total} Technologien erforscht${p.techs.space ? ' · Raumfahrt bekannt' : ''}${ships.length ? ' · Raumschiff im Bau: ' + ships.map((ct) => (ct.civ === 0 ? ct.name + ' (du)' : nm(civ(ct.civ)))).join(', ') : ''}</p>${bar(mine / total)}</div>
 <div class="vic"><h3>🏆 Punkte</h3><p>Erreicht niemand einen anderen Sieg, endet das Spiel nach Runde ${limit}. Es gewinnt das Reich mit den meisten Punkten.</p>

@@ -326,14 +326,18 @@ ${m.k ? `<p class="warn">${m.t} im Reich (${hv}): Wachstum ×${m.g}, Produktion 
                 .map((x) => civ(x.civ).name)
             : [];
         const inQ = (ct.q || []).includes(b) && !UN[b];
-        return `<div class="optw"><button class="opt ${b === k ? 'on' : ''}" data-act="build:${b}" ${why ? 'disabled' : ''} style="${why ? 'opacity:.5' : ''}${BU[b] && BU[b].w ? ';border-color:#a88a2a' : ''}">${BU[b] && BU[b].w && WPIC[b] ? `<img class="wthumb" src="${WPIC[b]}" alt="">` : ''}<b>${UN[b] ? `<span class="bic">${isvg(b, 28)}</span>` : ''}${itemName(b)}${b === sg && b !== k ? '<em class="rec">Empfehlung</em>' : ''}${inQ ? '<em class="rec">in der Bauliste</em>' : ''}</b><small>${BU[b] && BU[b].w ? 'Weltwunder · ' : ''}${why ? why + ' · ' : ''}${ds}${t && !why ? ' · ' + t : ''}${oth.length ? ' · im Bau bei ' + oth.join(', ') : ''}</small></button>${why || b === 'wealth' || inQ ? '' : `<button class="qadd" data-act="qadd:${b}" aria-label="${itemName(b)} zur Bauliste">＋</button>`}</div>`;
+        return `<div class="optw"><button class="opt ${b === k ? 'on' : ''}" data-act="build:${b}" ${why ? 'disabled' : ''} style="${why ? 'opacity:.5' : ''}${BU[b] && BU[b].w ? ';border-color:#a88a2a' : ''}"><b>${UN[b] ? `<span class="bic">${isvg(b, 28)}</span>` : ''}${itemName(b)}${b === sg && b !== k ? '<em class="rec">Empfehlung</em>' : ''}${inQ ? '<em class="rec">in der Bauliste</em>' : ''}</b><small>${BU[b] && BU[b].w ? 'Weltwunder · ' : ''}${why ? why + ' · ' : ''}${ds}${t && !why ? ' · ' + t : ''}${oth.length ? ' · im Bau bei ' + oth.join(', ') : ''}</small></button>${why || b === 'wealth' || inQ ? '' : `<button class="qadd" data-act="qadd:${b}" aria-label="${itemName(b)} zur Bauliste">＋</button>`}</div>`;
       })
       .join('')}</div>
 ${
   Object.keys(ct.blds).length
     ? `<h4>Gebäude</h4><div class="tags">${Object.keys(ct.blds)
         .filter((b) => !Object.keys(ct.blds).some((x) => BU[x] && BU[x].repl === b))
-        .map((b) => `<span>${BU[b].n}</span>`)
+        .map((b) =>
+          BU[b].w && WPIC[b]
+            ? `<button class="wtag" data-act="wview:${b}" aria-label="Bild von ${BU[b].n} ansehen">🏛️ ${BU[b].n}</button>`
+            : `<span>${BU[b].n}</span>`,
+        )
         .join('')}</div>`
     : ''
 }
