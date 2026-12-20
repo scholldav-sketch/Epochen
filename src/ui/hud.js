@@ -393,9 +393,24 @@ export function render() {
   }
   $('#undoBtn').hidden = !undo.length;
 }
-export function toast(m) {
+// Farbe des Streifens: grün = gute, rot = schlechte, grau = neutrale Meldung
+const BAD =
+  /Krieg|empört|gebrochen|hungert|schrumpft|abgetreten|geplatzt|Rebellen|plünder|untergegangen|aufgelöst|Hinterhalt|Achtung|nieder\.|Zugriff erneuern|fehlgeschlagen|verloren|Aufruhr|Unruhe|lässt sich nicht|kein gültiger|beschädigt|Kein Zugriff|zu wenig|Räuber|greifen an|Seuche|Dürre|Brand/i;
+const GOOD =
+  /fertig|errichtet|vollendet|wächst|Erforscht|Frieden|vereinbart|angenommen|aufgerüstet|gekauft|Erfolg|Gespeichert|geladen|gewählt|installiert|Schatz|Ruine erkundet|Geschenk|freigeschaltet|Sieg|Erster Kontakt|abgewehrt|erneuert/i;
+export function toneOf(m) {
+  const me = G && G.civs ? P().name : null;
+  // Eroberungen und Weltwunder: gut, wenn wir es sind, sonst schlecht
+  if (/erobert/.test(m)) return me && m.startsWith(me + ' ') ? 'good' : 'bad';
+  if (/^Weltwunder:/.test(m)) return me && m.startsWith(`Weltwunder: ${me} `) ? 'good' : 'bad';
+  if (/fällt im Angriff/.test(m)) return 'neutral';
+  if (BAD.test(m)) return 'bad';
+  if (GOOD.test(m)) return 'good';
+  return 'neutral';
+}
+export function toast(m, tone) {
   const t = document.createElement('div');
-  t.className = 'tst';
+  t.className = 'tst ' + (tone || toneOf(m));
   t.textContent = m;
   t.onclick = () => t.remove();
   $('#toast').appendChild(t);
@@ -405,5 +420,5 @@ export function toast(m) {
 export function showNotes() {
   const n = [...new Set(notes)];
   setNotes([]);
-  n.slice(-3).forEach(toast);
+  n.slice(-3).forEach((m) => toast(m));
 }

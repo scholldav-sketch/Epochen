@@ -181,11 +181,17 @@
         pointer-events: auto;
         background: rgba(10, 27, 32, 0.94);
         border: 1px solid var(--line);
-        border-left: 4px solid var(--acc);
+        border-left: 4px solid #7d8b90;
         padding: 8px 10px;
         border-radius: 10px;
         font-size: 13px;
         animation: tin 0.25s ease-out;
+      }
+      .tst.good {
+        border-left-color: #5cc26a;
+      }
+      .tst.bad {
+        border-left-color: #e0563c;
       }
       @keyframes tin {
         from {

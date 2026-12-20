@@ -993,6 +993,7 @@ const musState = () => {
 };
 setMusicState(musState);
 window.__E.musState = musState;
+window.__E.toast = toast;
 const unlock = () => musicUnlock();
 document.addEventListener('pointerdown', unlock, { capture: true });
 document.addEventListener('keydown', unlock, { capture: true });
