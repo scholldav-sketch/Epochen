@@ -8,6 +8,7 @@ import '@fontsource/pixelify-sans/latin-500.css';
 import '@fontsource/pixelify-sans/latin-700.css';
 // Einstiegspunkt: verdrahtet Ereignisse und startet die Oberfläche.
 import {
+  musicHidden,
   musicMode,
   musicUnlock,
   musicVol,
@@ -935,6 +936,10 @@ window.__E.musState = musState;
 const unlock = () => musicUnlock();
 document.addEventListener('pointerdown', unlock, { capture: true });
 document.addEventListener('keydown', unlock, { capture: true });
+const vis = () => musicHidden(document.visibilityState === 'hidden');
+document.addEventListener('visibilitychange', vis);
+window.addEventListener('pagehide', () => musicHidden(true));
+window.addEventListener('pageshow', vis);
 const syncMode = () => musicMode($('#start').hidden ? 'game' : 'title');
 syncMode();
 new MutationObserver(syncMode).observe($('#start'), { attributes: true, attributeFilter: ['hidden'] });

@@ -452,6 +452,7 @@ function play(k, loop) {
 }
 function apply() {
   clearTimeout(gapTimer);
+  if (hidden) return;
   if (!unlocked || !mode || musVol <= 0) {
     if (mus && !mus.paused) fadeTo(0, 800, () => mus.pause());
     return;
@@ -472,6 +473,24 @@ function apply() {
   const next = pickGame();
   if (mus && !mus.paused) return fadeTo(0, 1200, () => play(next, false));
   play(next, false);
+}
+// App im Hintergrund (anderer Tab, Home-Bildschirm, Bildschirm aus): Musik und Klänge anhalten
+let hidden = false;
+export function musicHidden(h) {
+  hidden = h;
+  if (h) {
+    clearTimeout(gapTimer);
+    clearInterval(musTimer);
+    if (mus) mus.pause();
+    try {
+      if (actx && actx.state === 'running') actx.suspend();
+    } catch (e) {}
+  } else {
+    try {
+      if (actx && actx.state === 'suspended') actx.resume();
+    } catch (e) {}
+    apply();
+  }
 }
 // 'title' im Hauptmenü, 'game' im Spiel
 export function musicMode(m) {
