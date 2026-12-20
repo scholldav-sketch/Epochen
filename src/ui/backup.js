@@ -1,13 +1,11 @@
 // Sicherungsordner: Das Spiel schreibt Spielstände selbst in einen Ordner auf dem Gerät.
 // Nutzt die File System Access API (Chrome und Edge am Computer, Chrome auf Android).
-// Nach jeder Runde: epochen-autosicherung.json (wird überschrieben).
-// Bei „Spiel speichern“: zusätzlich eine eigene Datei je Spielstand.
+// Jedes Spiel bekommt eine eigene Datei, die nach jeder Runde überschrieben wird.
 // Ohne diese API (iPhone, Firefox, Safari) bleibt die Datei-Sicherung als Download.
 
 const DB = 'epochen-fs',
   STORE = 'h',
   KEY = 'dir';
-export const AUTO_FILE = 'epochen-autosicherung.json';
 let dir = null,
   perm = 'none'; // none | granted | prompt
 let warned = false;
@@ -92,15 +90,15 @@ export async function writeFile(name, data) {
     return false;
   }
 }
-// Nach jeder Runde: automatische Sicherung. Meldet einmal, wenn der Zugriff erneuert werden muss.
-export async function autoBackup(data, onNeedRenew) {
-  if (!dir) return;
+// Nach jeder Runde: Datei des Spiels überschreiben. Meldet einmal, wenn der Zugriff erneuert werden muss.
+export async function backupGame(gid, meta, data, onNeedRenew) {
+  if (!dir) return false;
   if (perm !== 'granted') {
     if (!warned && onNeedRenew) onNeedRenew();
     warned = true;
-    return;
+    return false;
   }
-  await writeFile(AUTO_FILE, data);
+  return writeFile(gameFileName(gid, meta), data);
 }
 // Spielstände im Ordner (neueste zuerst)
 export async function listFolder() {
@@ -119,9 +117,9 @@ export async function readFolderFile(name) {
   const h = await dir.getFileHandle(name);
   return (await h.getFile()).text();
 }
-// Dateiname für einen gespeicherten Spielstand
-export function slotFileName(e) {
-  const base = (e.name || 'spiel')
+// Dateiname eines Spiels: Volk und Kennung, z. B. epochen-sumerer-kubaba-mj3k2a.json
+export function gameFileName(gid, meta) {
+  const base = ((meta && meta.name) || 'spiel')
     .toLowerCase()
     .replace(/ä/g, 'ae')
     .replace(/ö/g, 'oe')
@@ -129,5 +127,5 @@ export function slotFileName(e) {
     .replace(/ß/g, 'ss')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-  return `epochen-${base}-runde-${e.turn}.json`;
+  return `epochen-${base}-${gid}.json`;
 }

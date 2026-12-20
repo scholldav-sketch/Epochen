@@ -45,17 +45,14 @@ import { center, fitView, resize } from '../render/canvas.js';
 import { met } from '../rules/diplomacy.js';
 import { cityY, fx, happy, mods, resVis, score, totals } from '../rules/economy.js';
 import { canRes, polCost, polOpen, preTxt, resPath, techCost } from '../rules/tech.js';
-import { MAXSLOTS, deleteSlot, listSlots, loadSlot, migrate, save, saveSlot } from '../save.js';
+import { deleteSlot, listSlots, loadSlot, migrate, newGid, save, saveNow } from '../save.js';
 import {
-  AUTO_FILE,
   chooseFolder,
   folderState,
   forgetFolder,
   listFolder,
   readFolderFile,
   renewFolder,
-  slotFileName,
-  writeFile,
 } from './backup.js';
 import { G, P, SM, citiesOf, civ, hooks, setG, unitsOf } from '../state.js';
 import { audience, dipModal } from './audience.js';
@@ -458,8 +455,8 @@ export function menuModal() {
   setModalKind('menu');
   openModal(
     'Menü',
-    `<p class="sub">Runde ${G.turn} · Punkte ${score(P())} · ${DIFF[G.diff ?? 1].n} · Tempo ${SPEED[G.speed ?? 0].n}. Nach jeder Runde wird automatisch gespeichert (→ „Fortsetzen“). Mit „Spiel speichern“ legst du zusätzlich einen festen Spielstand an.</p>
-<div class="acts"><button class="btn pri" data-act="slotsave">Spiel speichern</button><button class="btn" data-act="slots">Spiel laden</button><button class="btn" data-act="backup">Sicherung</button></div>
+    `<p class="sub">Runde ${G.turn} · Punkte ${score(P())} · ${DIFF[G.diff ?? 1].n} · Tempo ${SPEED[G.speed ?? 0].n}. Jedes Spiel hat einen eigenen Spielstand und wird nach jeder Runde automatisch gespeichert. Unter „Spielstände“ wechselst du zwischen deinen Spielen.</p>
+<div class="acts"><button class="btn pri" data-act="slotsave">Jetzt speichern</button><button class="btn" data-act="slots">Spielstände</button><button class="btn" data-act="backup">Sicherung</button></div>
 <h3>Reiche</h3><table class="hp">${G.civs
       .filter((c) => !c.rebel)
       .map(
@@ -546,25 +543,14 @@ export async function exportSave() {
   }
 }
 // Gespeicherte Spiele: speichern, laden, löschen – ohne Dateiauswahl
+// Spiel sofort speichern (läuft sonst nach jeder Runde automatisch)
 export async function slotSave() {
-  const c = P(),
-    pp = PEOPLES[c.people];
   try {
-    const e = await saveSlot({
-      name: pp ? `${pp.adj} – ${pp.L.n}` : c.name,
-      turn: G.turn,
-      diff: G.diff ?? 1,
-      speed: G.speed ?? 0,
-      pts: score(c),
-    });
+    const e = await saveNow();
     hooks.snd('click');
-    const inDir = await writeFile(slotFileName(e), JSON.stringify(G));
-    toast(`Gespeichert: ${e.name}, Runde ${e.turn}.${inDir ? ' Auch im Sicherungsordner abgelegt.' : ''}`);
+    toast(`Gespeichert: ${e.name}, Runde ${e.turn}.`);
   } catch (x) {
-    if (x && x.message === 'full') {
-      toast(`Höchstens ${MAXSLOTS} Spielstände – lösche zuerst einen alten.`);
-      slotsModal();
-    } else toast('Speichern fehlgeschlagen – der Speicher ist voll oder gesperrt.');
+    toast('Speichern fehlgeschlagen – der Speicher ist voll oder gesperrt.');
   }
 }
 export async function slotsModal(ask) {
@@ -581,11 +567,15 @@ export async function slotsModal(ask) {
       minute: '2-digit',
     });
   openModal(
-    'Spiel laden',
-    `${list.length ? '' : '<p class="sub">Noch keine gespeicherten Spiele. Im Spiel: Menü → „Spiel speichern“.</p>'}<div class="slots">${list
+    'Spielstände',
+    `${
+      list.length
+        ? '<p class="sub">Jedes Spiel hat einen eigenen Spielstand, der nach jeder Runde gespeichert wird.</p>'
+        : '<p class="sub">Noch keine Spielstände. Jedes neue Spiel legt automatisch einen an.</p>'
+    }<div class="slots">${list
       .map(
         (e) =>
-          `<div class="slot"><div class="sl"><b>${esc(e.name)}</b><span class="hint">Runde ${e.turn} · ${DIFF[e.diff ?? 1].n} · Tempo ${SPEED[e.speed ?? 0].n}<br>${when(e.t)}</span></div><button class="btn pri" data-act="slotload:${e.id}">Laden</button>${
+          `<div class="slot${G && G.gid === e.id ? ' cur' : ''}"><div class="sl"><b>${esc(e.name)}${G && G.gid === e.id ? ' <span class="tag">aktuell</span>' : ''}${e.over ? ` <span class="tag">${e.over === 'sieg' ? 'gewonnen' : 'beendet'}</span>` : ''}</b><span class="hint">Runde ${e.turn} · ${DIFF[e.diff ?? 1].n} · Tempo ${SPEED[e.speed ?? 0].n}<br>${when(e.t)}</span></div><button class="btn pri" data-act="slotload:${e.id}">Laden</button>${
             ask === e.id
               ? `<button class="btn red" data-act="slotdel:${e.id}">Löschen?</button>`
               : `<button class="btn ic" data-act="slotask:${e.id}" aria-label="Löschen">🗑</button>`
@@ -598,7 +588,13 @@ ${
         .slice(0, 12)
         .map(
           (f) =>
-            `<div class="slot"><div class="sl"><b>${esc(f.name.replace(/^epochen-?|\.json$/g, '') || f.name)}</b><span class="hint">${when(f.t)}</span></div><button class="btn pri" data-act="fload:${encodeURIComponent(f.name)}">Laden</button></div>`,
+            `<div class="slot"><div class="sl"><b>${esc(
+              f.name
+                .replace(/\.json$/, '')
+                .replace(/^epochen-?/, '')
+                .replace(/-[a-z0-9]{8,}$/, '')
+                .replace(/-/g, ' ') || f.name,
+            )}</b><span class="hint">${when(f.t)}</span></div><button class="btn pri" data-act="fload:${encodeURIComponent(f.name)}">Laden</button></div>`,
         )
         .join('')}</div>`
     : ''
@@ -620,7 +616,7 @@ export function backupModal() {
             ? 'aktiv ✓'
             : '<span style="color:var(--acc)">Zugriff muss erneuert werden</span>'
         }</p>
-<p class="hint">Nach jeder Runde schreibt das Spiel <b>${AUTO_FILE}</b> in diesen Ordner. Mit „Spiel speichern“ kommt jeder Spielstand zusätzlich als eigene Datei dazu. Unter „Spiel laden“ erscheinen die Dateien aus dem Ordner.</p>
+<p class="hint">Jedes Spiel hat dort eine eigene Datei (z. B. <b>epochen-sumerer-kubaba-….json</b>), die nach jeder Runde aktualisiert wird. Unter „Spielstände“ erscheinen die Dateien aus dem Ordner.</p>
 <div class="acts">${fs.perm !== 'granted' ? '<button class="btn pri" data-act="folderrenew">Zugriff erneuern</button>' : ''}<button class="btn" data-act="folderpick">Anderen Ordner wählen</button><button class="btn" data-act="folderforget">Ordner nicht mehr nutzen</button></div>`
       : `<p class="sub">Wähle einen Ordner – danach legt das Spiel nach jeder Runde automatisch eine Sicherung dort ab, ohne Nachfrage.</p>${
           android
@@ -638,8 +634,8 @@ export function backupModal() {
 export async function folderPick() {
   try {
     const n = await chooseFolder();
-    toast(`Sicherungsordner „${n}“ gewählt.`);
-    if (G) await writeFile(AUTO_FILE, JSON.stringify(G));
+    toast(n ? `Sicherungsordner „${n}“ gewählt.` : 'Sicherungsordner gewählt.');
+    if (G) await saveNow();
   } catch (e) {
     if (e && e.name === 'AbortError') return;
     toast('Dieser Ordner lässt sich nicht verwenden – bitte einen anderen wählen.');
@@ -649,7 +645,7 @@ export async function folderPick() {
 export async function folderRenew() {
   const ok = await renewFolder();
   toast(ok ? 'Zugriff auf den Sicherungsordner erneuert.' : 'Kein Zugriff auf den Ordner.');
-  if (ok && G) await writeFile(AUTO_FILE, JSON.stringify(G));
+  if (ok && G) await saveNow();
   if (modalKind === 'backup') backupModal();
 }
 export async function folderForget() {
@@ -660,6 +656,7 @@ export async function folderLoad(name) {
   try {
     const g = migrate(JSON.parse(await readFolderFile(decodeURIComponent(name))));
     if (!g) return toast('Diese Datei ist kein gültiger Spielstand.');
+    if (!g.gid) g.gid = newGid();
     startWith(g);
     save();
     toast('Spielstand geladen.');

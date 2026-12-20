@@ -966,6 +966,20 @@
         min-width: 0;
         line-height: 1.35;
       }
+      .slot.cur {
+        outline: 2px solid var(--acc);
+      }
+      .slot .tag {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 1px 6px;
+        margin-left: 4px;
+        border-radius: 6px;
+        background: var(--pan);
+        color: var(--acc);
+        vertical-align: 2px;
+      }
       .slot .sl b {
         display: block;
       }
@@ -1402,7 +1416,7 @@
           ><button class="btn" data-act="cont" id="contBtn" hidden>Fortsetzen</button>
         </div>
         <div class="acts">
-          <button class="btn" data-act="slots" style="flex: 1">Gespeichertes Spiel laden</button>
+          <button class="btn" data-act="slots" style="flex: 1">Spielstände</button>
         </div>
         <div class="acts">
           <button class="btn" data-act="install" id="installBtn" hidden style="flex: 1">

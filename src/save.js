@@ -1,11 +1,58 @@
 // Speichern, Laden, Migration alter Spielstände.
+import { PEOPLES } from './data.js';
 import { G } from './state.js';
 
 export const KEY = 'epochen-proto-1';
+// Jedes Spiel hat einen eigenen Spielstand (G.gid). Nach jeder Runde wird er überschrieben.
+// KEY hält zusätzlich das zuletzt gespielte Spiel für „Fortsetzen“.
+let pending = null,
+  onSaved = null;
+export function newGid() {
+  return Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+}
+export function setOnSaved(fn) {
+  onSaved = fn;
+}
+export function slotMeta(g) {
+  const c = g.civs[0],
+    pp = PEOPLES[c.people];
+  return {
+    name: pp ? `${pp.adj} – ${pp.L.n}` : c.name,
+    turn: g.turn,
+    diff: g.diff ?? 1,
+    speed: g.speed ?? 0,
+    over: g.over ? (g.over.win ? 'sieg' : 'niederlage') : null,
+  };
+}
 export function save() {
+  if (!G) return;
+  if (!G.gid) G.gid = newGid();
+  const data = JSON.stringify(G);
   try {
-    localStorage.setItem(KEY, JSON.stringify(G));
+    localStorage.setItem(KEY, data);
   } catch (e) {}
+  // Spielstand des Spiels kurz danach aktualisieren (fasst schnelle Folgen zusammen)
+  clearTimeout(pending);
+  const gid = G.gid,
+    meta = slotMeta(G);
+  pending = setTimeout(() => {
+    putSlot(gid, meta, data)
+      .then(() => onSaved && onSaved(gid, meta, data))
+      .catch(() => {});
+  }, 250);
+}
+// Sofort speichern (z. B. „Spiel speichern“); liefert den Eintrag
+export async function saveNow() {
+  clearTimeout(pending);
+  if (!G.gid) G.gid = newGid();
+  const data = JSON.stringify(G),
+    meta = slotMeta(G);
+  try {
+    localStorage.setItem(KEY, data);
+  } catch (e) {}
+  const e = await putSlot(G.gid, meta, data);
+  if (onSaved) await onSaved(G.gid, meta, data);
+  return e;
 }
 export function loadSave() {
   try {
@@ -58,7 +105,7 @@ export function migrate(g) {
 
 // ---------- Gespeicherte Spiele (Spielstände im Spiel, ohne Datei) ----------
 // Im Browser liegen sie im localStorage, in der App (Capacitor) als Dateien im App-Speicher.
-export const MAXSLOTS = 20;
+export const MAXSLOTS = 40;
 const IDX = 'epochen-slots',
   SK = (id) => 'epochen-slot-' + id;
 function native() {
@@ -100,45 +147,58 @@ async function writeIdx(list) {
 export async function listSlots() {
   return (await readIdx()).sort((a, b) => b.t - a.t);
 }
-// Aktuelles Spiel als neuen Spielstand ablegen; liefert den Eintrag oder wirft 'full'
-export async function saveSlot(meta) {
-  const list = await readIdx();
-  if (list.length >= MAXSLOTS) throw new Error('full');
-  const id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-  const data = JSON.stringify(G),
-    e = { ...meta, id, t: Date.now() };
+// Spielstand anlegen oder überschreiben. Ist die Liste voll, fällt der älteste andere weg.
+export async function putSlot(id, meta, data) {
+  let list = await readIdx();
+  const old = list.find((e) => e.id === id);
+  const e = { ...(old || {}), ...meta, id, t: Date.now() };
+  if (!old && list.length >= MAXSLOTS) {
+    const drop = list.filter((x) => x.id !== id).sort((a, b) => a.t - b.t)[0];
+    if (drop) {
+      await removeData(drop.id);
+      list = list.filter((x) => x.id !== drop.id);
+    }
+  }
   if (native()) {
     const { F, dir, enc } = await nfs();
     await F.writeFile({ path: `saves/${id}.json`, data, directory: dir, encoding: enc, recursive: true });
   } else localStorage.setItem(SK(id), data);
+  list = list.filter((x) => x.id !== id);
   list.push(e);
-  try {
-    await writeIdx(list);
-  } catch (x) {
-    if (!native()) localStorage.removeItem(SK(id));
-    throw x;
-  }
+  await writeIdx(list);
   return e;
 }
-export async function loadSlot(id) {
-  try {
-    if (native()) {
-      const { F, dir, enc } = await nfs();
-      const r = await F.readFile({ path: `saves/${id}.json`, directory: dir, encoding: enc });
-      return migrate(JSON.parse(r.data));
-    }
-    return migrate(JSON.parse(localStorage.getItem(SK(id))));
-  } catch (e) {
-    return null;
-  }
-}
-export async function deleteSlot(id) {
-  const list = (await readIdx()).filter((e) => e.id !== id);
+async function removeData(id) {
   if (native()) {
     try {
       const { F, dir } = await nfs();
       await F.deleteFile({ path: `saves/${id}.json`, directory: dir });
     } catch (e) {}
   } else localStorage.removeItem(SK(id));
+}
+export async function loadSlot(id) {
+  try {
+    if (native()) {
+      const { F, dir, enc } = await nfs();
+      const r = await F.readFile({ path: `saves/${id}.json`, directory: dir, encoding: enc });
+      const g = migrate(JSON.parse(r.data));
+      if (g) g.gid = id;
+      return g;
+    }
+    const g = migrate(JSON.parse(localStorage.getItem(SK(id))));
+    if (g) g.gid = id;
+    return g;
+  } catch (e) {
+    return null;
+  }
+}
+export async function deleteSlot(id) {
+  const list = (await readIdx()).filter((e) => e.id !== id);
+  await removeData(id);
   await writeIdx(list);
+  // Gelöschtes Spiel nicht mehr unter „Fortsetzen“ anbieten
+  try {
+    const cur = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (cur && cur.gid === id) localStorage.removeItem(KEY);
+  } catch (e) {}
 }

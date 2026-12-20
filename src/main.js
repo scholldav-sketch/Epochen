@@ -1,6 +1,6 @@
 // Schriften lokal eingebettet (SIL Open Font License), damit das Spiel offline vollständig funktioniert
 import { initPwa, installApp } from './ui/pwa.js';
-import { initFolder } from './ui/backup.js';
+import { backupGame, initFolder } from './ui/backup.js';
 import '@fontsource/rubik/latin-400.css';
 import '@fontsource/rubik/latin-500.css';
 import '@fontsource/rubik/latin-700.css';
@@ -51,7 +51,7 @@ import {
   visible,
   winProb,
 } from './rules/units.js';
-import { loadSave, migrate, save } from './save.js';
+import { loadSave, migrate, save, setOnSaved } from './save.js';
 import { G, P, SM, citiesOf, cityAt, civ, hooks, log, notes, room, unitAt, unitsOf } from './state.js';
 import { audience, dipModal, eventResult, nextOffer } from './ui/audience.js';
 import { resolveOffer } from './rules/events.js';
@@ -947,3 +947,7 @@ new MutationObserver(syncMode).observe($('#start'), { attributes: true, attribut
 $('#verTxt').textContent = 'Version ' + __APP_VERSION__;
 initPwa();
 initFolder();
+// Jeder gespeicherte Spielstand geht auch in den Sicherungsordner (falls gewählt)
+setOnSaved((gid, meta, data) =>
+  backupGame(gid, meta, data, () => toast('Sicherungsordner: Zugriff erneuern unter Menü → Sicherung.')),
+);

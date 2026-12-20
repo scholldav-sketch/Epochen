@@ -1,5 +1,4 @@
 // Eingabe: Tippen, Wischen, Zoomen, Rundenende.
-import { autoBackup } from './backup.js';
 import { snd } from '../audio.js';
 import { UN } from '../data.js';
 import { dist, pick } from '../hex.js';
@@ -50,12 +49,11 @@ export function endTurn() {
   setSheet({ k: 'none' });
   setUndo([]);
   runTurn();
+  save();
   if (G.over) {
     render();
     return;
   }
-  save();
-  autoBackup(JSON.stringify(G), () => toast('Sicherungsordner: Zugriff erneuern unter Menü → Sicherung.'));
   snd('turn');
   render();
   showNotes();
