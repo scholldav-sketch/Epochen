@@ -3,6 +3,7 @@
 
 export let actx = null;
 export let sndOn = true;
+let sndVol = 1;
 let M = null,
   REV = null;
 const last = {};
@@ -14,7 +15,7 @@ function init() {
   comp.ratio.value = 4;
   comp.connect(actx.destination);
   M = actx.createGain();
-  M.gain.value = 0.85;
+  M.gain.value = 0.85 * sndVol;
   M.connect(comp);
   // Hallraum aus abklingendem Rauschen
   const len = actx.sampleRate * 2.4,
@@ -373,6 +374,15 @@ export function snd(k) {
 }
 export function setSndOn(v) {
   return (sndOn = v);
+}
+// Lautstärke der Klänge 0–1; 0 schaltet sie aus
+export function sndVolume() {
+  return sndVol;
+}
+export function setSndVol(v) {
+  sndVol = Math.max(0, Math.min(1, v));
+  sndOn = sndVol > 0;
+  if (M) M.gain.value = 0.85 * sndVol;
 }
 
 // ---------- Musik: Titelstück im Hauptmenü, im Spiel Stücke je Zeitalter ----------

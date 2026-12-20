@@ -176,7 +176,7 @@ Zuordnung in `TRACKS` (`audio.js`), Schlüssel = Zeitalter 0–4. Fehlt ein Zeit
 ## Spielstände
 
 - **Ein Spielstand pro Spiel:** Jedes neue Spiel bekommt eine Kennung `G.gid` und einen eigenen Spielstand. `save()` (nach jeder Runde, nach Entscheidungen, beim Laden) schreibt ihn kurz verzögert über `putSlot` neu. „Jetzt speichern“ im Menü (`saveNow`) speichert sofort.
-- **Fortsetzen:** `KEY` im localStorage hält zusätzlich das zuletzt gespielte Spiel.
+- `KEY` im localStorage hält zusätzlich das zuletzt gespielte Spiel (für ältere Versionen; der Knopf „Fortsetzen“ entfällt seit 1.3.0).
 - **Liste:** Menü oder Startbildschirm → „Spiel laden“: alle Spiele mit Volk, Runde, Datum, Markierung „aktuell“ bzw. „gewonnen/beendet“. Höchstens `MAXSLOTS` = 40; bei mehr fällt der älteste weg.
 - **Speicherort:** Browser/Web-App im localStorage (`epochen-slots`, `epochen-slot-<id>`), Capacitor-App als Dateien in `saves/`.
 - **Sicherungsordner:** Ist einer gewählt, schreibt jeder Speichervorgang zusätzlich `epochen-<volk>-<herrscher>-<gid>.json` dorthin (`setOnSaved` → `backupGame`).

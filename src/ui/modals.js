@@ -4,7 +4,7 @@ import pkg from '../../package.json';
 import rubikLic from '@fontsource/rubik/LICENSE?raw';
 import pixLic from '@fontsource/pixelify-sans/LICENSE?raw';
 import { VIC, capNeed, capitals, cultGoal, cultOf, wondersOf } from '../rules/events.js';
-import { musicVol, snd, sndOn } from '../audio.js';
+import { musicVol, snd, sndOn, sndVolume } from '../audio.js';
 import { UICON } from '../render/unitIcons.js';
 import {
   BU,
@@ -466,7 +466,7 @@ export function menuModal() {
       )
       .join(
         '',
-      )}</table><div class="acts"><button class="btn" data-act="startscr">Neues Spiel / Regeln</button><button class="btn" data-act="mclose">Weiterspielen</button><button class="btn" data-act="help">Spielhilfe</button><button class="btn" data-act="victory">Siegbedingungen</button><button class="btn" data-act="log">Chronik</button><button class="btn" data-act="leg">Legende</button><button class="btn" data-act="sound">Klänge: ${sndOn ? 'an' : 'aus'}</button></div><label class="musrow"><b>Musik</b><input type="range" id="musVol" min="0" max="100" step="5" value="${Math.round(musicVol() * 100)}" aria-label="Lautstärke der Musik"><span id="musVolTxt">${musicVol() > 0 ? Math.round(musicVol() * 100) + ' %' : 'aus'}</span></label><div class="acts"><button class="btn" data-act="tipon">Tutorial-Tipps: ${G.tut && G.tut.on ? 'an' : 'aus'}</button><button class="btn" data-act="about">Über das Spiel</button></div>`,
+      )}</table><div class="acts"><button class="btn" data-act="startscr">Neues Spiel</button><button class="btn" data-act="help">Spielhilfe</button><button class="btn" data-act="victory">Siegbedingungen</button><button class="btn" data-act="log">Chronik</button><button class="btn" data-act="leg">Legende</button></div><label class="musrow"><b>Musik</b><input type="range" id="musVol" min="0" max="100" step="5" value="${Math.round(musicVol() * 100)}" aria-label="Lautstärke der Musik"><span id="musVolTxt">${musicVol() > 0 ? Math.round(musicVol() * 100) + ' %' : 'aus'}</span></label><label class="musrow"><b>Klänge</b><input type="range" id="sndVol" min="0" max="100" step="5" value="${Math.round(sndVolume() * 100)}" aria-label="Lautstärke der Klänge"><span id="sndVolTxt">${sndVolume() > 0 ? Math.round(sndVolume() * 100) + ' %' : 'aus'}</span></label><div class="acts"><button class="btn" data-act="tipon">Tutorial-Tipps: ${G.tut && G.tut.on ? 'an' : 'aus'}</button><button class="btn" data-act="about">Über das Spiel</button></div>`,
   );
 }
 function isNative() {

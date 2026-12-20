@@ -15,6 +15,7 @@ import {
   setMusicState,
   setMusicVol,
   setSndOn,
+  setSndVol,
   snd,
   sndOn,
 } from './audio.js';
@@ -112,7 +113,8 @@ import { $ } from './util.js';
 for (const k in ICON) P2[k] = new Path2D(ICON[k]);
 for (const k in ICONF) P2F[k] = new Path2D(ICONF[k]);
 try {
-  setSndOn(localStorage.getItem('epochen-sound') !== '0');
+  const sv = localStorage.getItem('epochen-sndvol');
+  setSndVol(sv !== null ? +sv : localStorage.getItem('epochen-sound') === '0' ? 0 : 1);
 } catch (e) {}
 cv.addEventListener('pointerdown', (e) => {
   cv.setPointerCapture(e.pointerId);
@@ -282,6 +284,17 @@ document.addEventListener('keydown', (e) => {
 });
 // Musik-Regler im Menü
 document.addEventListener('input', (e) => {
+  if (e.target.id === 'sndVol') {
+    const v = +e.target.value / 100;
+    setSndVol(v);
+    try {
+      localStorage.setItem('epochen-sndvol', String(v));
+    } catch (x) {}
+    $('#sndVolTxt').textContent = v > 0 ? Math.round(v * 100) + ' %' : 'aus';
+    clearTimeout(window.__sndT);
+    window.__sndT = setTimeout(() => snd('click'), 150);
+    return;
+  }
   if (e.target.id !== 'musVol') return;
   const v = +e.target.value / 100;
   setMusicVol(v);
@@ -384,7 +397,6 @@ document.addEventListener('click', (e) => {
       break;
     case 'startscr':
       closeModal();
-      $('#contBtn').hidden = !loadSave();
       $('#start').hidden = false;
       break;
     case 'main': {
@@ -879,7 +891,6 @@ new ResizeObserver(() => {
     draw();
   }
 }).observe(cv);
-$('#contBtn').hidden = !loadSave();
 hooks.unitRemoved = (u) => {
   if (sel === u) {
     setSel(null);

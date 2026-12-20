@@ -1014,6 +1014,13 @@
         height: 44px;
         accent-color: var(--acc);
       }
+      .musrow b {
+        width: 72px;
+        flex: none;
+      }
+      .musrow + .musrow {
+        margin-top: 0;
+      }
       .musrow span {
         width: 48px;
         text-align: right;
@@ -1412,11 +1419,8 @@
           Tutorial-Tipps für die ersten Runden</label
         >
         <div class="acts">
-          <button class="btn pri" data-act="new">Neues Spiel</button
-          ><button class="btn" data-act="cont" id="contBtn" hidden>Fortsetzen</button>
-        </div>
-        <div class="acts">
-          <button class="btn" data-act="slots" style="flex: 1">Spiel laden</button>
+          <button class="btn pri" data-act="new" style="flex: 1">Neues Spiel</button
+          ><button class="btn" data-act="slots" style="flex: 1">Spiel laden</button>
         </div>
         <div class="acts">
           <button class="btn" data-act="install" id="installBtn" hidden style="flex: 1">
