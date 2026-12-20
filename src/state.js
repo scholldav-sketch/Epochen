@@ -1,0 +1,64 @@
+// Spielzustand G, Ereignis-Hooks und Zugriffsfunktionen.
+import { SPEED } from './data.js';
+
+export function SM() {
+  return SPEED[G.speed ?? 0].m;
+}
+export const hooks = {
+  cityRemoved() {},
+  unitRemoved() {},
+  anim() {},
+  snd() {},
+  captured() {},
+  gameOver() {},
+};
+export let G = null;
+export let notes = [];
+export let rnd = Math.random;
+export function idx(x, y) {
+  return y * G.W + x;
+}
+export function X(i) {
+  return i % G.W;
+}
+export function Y(i) {
+  return Math.floor(i / G.W);
+}
+export function civ(id) {
+  return G.civs[id];
+}
+export function P() {
+  return G.civs[0];
+}
+export function citiesOf(id) {
+  return G.cities.filter((c) => c.civ === id);
+}
+export function unitsOf(id) {
+  return G.units.filter((u) => u.civ === id);
+}
+export function unitAt(i) {
+  return G.units.find((u) => u.i === i && u.ship == null);
+}
+// Stapel: bis zu STACK Einheiten desselben Reiches pro Feld (eingeschiffte zählen nicht)
+export const STACK = 5;
+export function unitsAt(i) {
+  return G.units.filter((u) => u.i === i && u.ship == null);
+}
+export function room(i, cid, except) {
+  const us = unitsAt(i).filter((u) => u !== except);
+  return us.length < STACK && us.every((u) => u.civ === cid);
+}
+export function cityAt(i) {
+  return G.cities.find((c) => c.i === i);
+}
+export function log(cid, m, imp) {
+  G.log.unshift({ t: G.turn, m });
+  if (G.log.length > 150) G.log.length = 150;
+  if (cid === 0 || imp) notes.push(m);
+}
+export function setG(v) {
+  return (G = v);
+}
+export function setNotes(v) {
+  return (notes = v);
+}

@@ -1,0 +1,666 @@
+// Regeln: Städte, Erträge, Zufriedenheit, Bauen.
+import { spawnRebels } from '../ai.js';
+import { BU, DIFF, FOC, ID, IMP, LINES, PEOPLES, PT, RES, TE, TER, UN } from '../data.js';
+import { dist, nbrs, ringR } from '../hex.js';
+import { dealFlows, hasRes, luxCount, met, resWhy } from './diplomacy.js';
+import { canRes, learn, techCost } from './tech.js';
+import { checkPromises } from './events.js';
+import { finishGame } from './turn.js';
+import { removeUnit } from './units.js';
+import { G, SM, citiesOf, cityAt, civ, hooks, log, rnd, unitAt, unitsOf, room } from '../state.js';
+
+export function resVis(r, cid) {
+  return !RES[r].rev || (cid >= 0 && !!civ(cid).techs[RES[r].rev]);
+}
+export function coastal(ct) {
+  return nbrs(ct.i).some((n) => G.tiles[n].t === 'water');
+}
+export function hasW(cid, k) {
+  return G.cities.some((ct) => ct.civ === cid && ct.blds[k]);
+}
+// Völker: Stammdaten, Ersatz von Grundeinheiten/-gebäuden
+// Stadt am Fluss: auf oder neben einem Flussfeld
+export function riverCity(ct) {
+  return G.tiles[ct.i].rv != null || nbrs(ct.i).some((j) => G.tiles[j].rv != null);
+}
+export function people(c) {
+  return (c && PEOPLES[c.people]) || null;
+}
+export function replOf(c, k) {
+  const p = people(c);
+  if (!p || !p.uq) return k;
+  const d = UN[p.uq] || BU[p.uq];
+  return d.repl === k ? p.uq : k;
+}
+export function notForCiv(c, k) {
+  const d = UN[k] || BU[k];
+  if (!d) return false;
+  if (d.only && (!c || c.people !== d.only)) return true;
+  return replOf(c, k) !== k;
+}
+export function dealsOf(cid) {
+  return (G.deals || []).filter((x) => x.a === cid || x.b === cid).length;
+}
+function shipBonus(cid) {
+  const c = civ(cid);
+  return (hasW(cid, 'lighthouse') ? 1 : 0) + ((people(c) && people(c).fx.shipMv) || 0);
+}
+export function mvOf(u) {
+  return UN[u.type].mv + (UN[u.type].naval ? shipBonus(u.civ) : 0);
+}
+export function tY(i) {
+  const T = G.tiles[i],
+    b = TER[T.t],
+    r = T.r && resVis(T.r, T.own) ? RES[T.r] : {};
+  return {
+    f: b.f + (r.f || 0),
+    p: b.p + (r.p || 0),
+    g:
+      b.g +
+      (r.g || 0) +
+      (T.road && ['grass', 'plains', 'desert'].includes(T.t) ? 1 : 0) +
+      (T.rv != null ? 1 : 0) +
+      (T.imp && IMP[T.r] ? IMP[T.r].g || 0 : 0),
+    ...(T.imp && IMP[T.r]
+      ? { f: b.f + (r.f || 0) + (IMP[T.r].f || 0), p: b.p + (r.p || 0) + (IMP[T.r].p || 0) }
+      : {}),
+  };
+}
+export function roadTurns(i, cid) {
+  if (cid != null && fx(civ(cid)).roadFast) return 1;
+  return { forest: 3, hill: 3, mount: 4 }[G.tiles[i].t] || 2;
+}
+export function mkUnit(c, type, i) {
+  return {
+    id: G.nid++,
+    civ: c,
+    type,
+    i,
+    hp: 100,
+    mp: UN[type].mv + (UN[type].naval && G.cities ? shipBonus(c) : 0),
+    fort: false,
+    goto: null,
+    auto: false,
+    skip: 0,
+  };
+}
+export function fx(c) {
+  const e = {},
+    add = (o) => {
+      for (const k in o) e[k] = (e[k] || 0) + o[k];
+    };
+  for (const t of PT) {
+    for (const p of t.ps) if (c.pol[p[0]]) add(p[2]);
+    if (c.fin[t.id]) add(t.fin[0]);
+  }
+  if (c.ideo) {
+    for (const p of ID.find((d) => d.id === c.ideo).ts) if (c.pol[p[0]]) add(p[2]);
+  }
+  const pp = people(c);
+  if (pp) add(pp.fx);
+  return e;
+}
+export function happy(c, e) {
+  e = e || fx(c);
+  const cs = citiesOf(c.id),
+    items = [];
+  let pos = 0,
+    neg = 0;
+  const add = (n, v) => {
+    v = Math.round(v);
+    if (!v) return;
+    items.push([n, v]);
+    if (v > 0) pos += v;
+    else neg -= v;
+  };
+  add('Grundwert', 5);
+  if (c.id === 0) add('Schwierigkeitsgrad', DIFF[G.diff ?? 1].hap);
+  add('Politiken', e.hap || 0);
+  add('Politiken je Stadt', (e.hapCity || 0) * cs.length);
+  let tem = 0,
+    col = 0,
+    sta = 0,
+    lib = 0,
+    pop = 0;
+  let calm = 0,
+    bath = 0,
+    plaza = 0;
+  for (const ct of cs) {
+    if (ct.calm > G.turn) {
+      calm++;
+      continue;
+    }
+    pop += ct.pop;
+    if (ct.blds.temple) tem++;
+    if (ct.blds.colosseum) col++;
+    if (ct.blds.stadium) sta++;
+    if (ct.blds.library) lib++;
+    if (ct.blds.bath) bath++;
+    if (ct.blds.plaza) plaza++;
+  }
+  add('Tempel', tem * (2 + (e.templeHap || 0) + (hasW(c.id, 'dome') ? 2 : 0)));
+  add(
+    'Weltwunder',
+    (hasW(c.id, 'gardens') ? cs.length : 0) +
+      (hasW(c.id, 'oracle') ? 2 : 0) +
+      (hasW(c.id, 'liberty') ? 3 : 0),
+  );
+  add('Kolosseen', col * 3);
+  add('Große Bäder', bath * 2);
+  add('Rundplätze', plaza);
+  add('Stadien', sta * 4);
+  add('Bibliotheken (Humanismus)', lib * (e.libHap || 0));
+  const own = luxCount(c.id);
+  for (const x of G.deals || [])
+    for (const [f, , l] of dealFlows(x)) if (f === c.id && own.has(l)) own.get(l).n--;
+  const inc = new Set();
+  for (const x of G.deals || [])
+    for (const [, t, l] of dealFlows(x))
+      if (t === c.id && RES[l].lux && !(own.has(l) && own.get(l).n > 0)) inc.add(l);
+  const li = [...own].filter((x) => x[1].n > 0 && x[1].imp),
+    lr = [...own].filter((x) => x[1].n > 0 && !x[1].imp);
+  add(
+    'Luxusgüter ausgebaut' + (li.length ? ' (' + li.map((x) => RES[x[0]].n).join(', ') + ')' : ''),
+    li.length * 4,
+  );
+  add(
+    'Luxusgüter ohne Ausbau' + (lr.length ? ' (' + lr.map((x) => RES[x[0]].n).join(', ') + ')' : ''),
+    lr.length * 2,
+  );
+  add(
+    'Luxusgüter aus Handel' + (inc.size ? ' (' + [...inc].map((x) => RES[x].n).join(', ') + ')' : ''),
+    inc.size * 3,
+  );
+  for (const m of c.hm || []) if (m.until > G.turn) add(m.n, m.v);
+  add('Städte (je −2)', -(cs.length - calm) * 2);
+  add('Einwohner (je −1)', -pop * (1 - (e.unhappyPop || 0) / 100));
+  if (c.ideo) {
+    const n = G.civs.filter(
+      (o) => o.alive && !o.rebel && o.id !== c.id && o.ideo && o.ideo !== c.ideo,
+    ).length;
+    add('Ideologischer Druck', -2 * n);
+  }
+  return { v: pos - neg, items };
+}
+export function mods(v) {
+  return v <= -10
+    ? { g: 0, p: 0.67, t: 'Aufruhr', k: 2 }
+    : v < 0
+      ? { g: 0.5, p: 0.85, t: 'Unzufrieden', k: 1 }
+      : { g: 1, p: 1, t: 'Zufrieden', k: 0 };
+}
+export function foodNeed(p) {
+  return Math.round((10 + p * 5) * SM());
+}
+export function cityY(ct, e) {
+  e = e || fx(civ(ct.civ));
+  const w = FOC[ct.focus],
+    own = [];
+  G.tiles.forEach((T, i) => {
+    if (T.oc === ct.id && i !== ct.i) {
+      const u = unitAt(i);
+      if (!u || u.civ === ct.civ) own.push(i);
+    }
+  });
+  const sc = (i) => {
+    const y = tY(i);
+    return y.f * w[0] + y.p * w[1] + y.g * w[2];
+  };
+  own.sort((a, b) => sc(b) - sc(a));
+  const worked = own.slice(0, ct.pop);
+  const cy = tY(ct.i);
+  let f = Math.max(2, cy.f) + 1,
+    p = Math.max(1, cy.p) + 1,
+    g = cy.g + 1;
+  for (const i of worked) {
+    const y = tY(i);
+    f += y.f;
+    p += y.p;
+    g += y.g;
+  }
+  const B = ct.blds;
+  const wat = worked.filter((i) => G.tiles[i].t === 'water').length;
+  if (B.harbor) f += wat;
+  f += wat * (e.waterFood || 0) + (e.foodCity && riverCity(ct) ? e.foodCity : 0);
+  if (e.riverFood)
+    f +=
+      e.riverFood *
+      worked.filter((i) => G.tiles[i].rv != null && ['desert', 'plains'].includes(G.tiles[i].t)).length;
+  if (e.coastGold && coastal(ct)) g += e.coastGold;
+  if (ct.cap && e.dealFood) f += e.dealFood * dealsOf(ct.civ);
+  if (B.ironforge) p += 1;
+  if (B.colossus) g += 3;
+  if (B.granary) f += 2;
+  if (B.workshop) p += 1;
+  if (B.market) g += 1;
+  p += e.prodCity || 0;
+  g += e.goldCity || 0;
+  let sci =
+    1 +
+    ct.pop +
+    (B.library ? 2 : 0) +
+    (B.greatlib ? 3 : 0) +
+    (e.sciCity && ct.pop >= 3 ? e.sciCity : 0) +
+    (ct.cap ? 2 : 0);
+  let cult =
+    G.tiles.filter((T) => T.oc === ct.id && T.imp && T.r === 'wine').length +
+    1 +
+    (ct.cap ? 2 + (e.cultCap || 0) : 0) +
+    (B.monument ? 2 + (e.monCult || 0) : 0) +
+    (B.tablet || B.oraclehouse ? 1 : 0) +
+    (e.cultWonder ? e.cultWonder * Object.keys(B).filter((k) => BU[k] && BU[k].w).length : 0) +
+    (B.temple ? 1 : 0) +
+    (B.oracle ? 3 : 0) +
+    (e.cultCity || 0);
+  const wD = hasW(ct.civ, 'dam'),
+    wL = hasW(ct.civ, 'liberty');
+  const pc = (k, b) => 1 + (e[k] || 0) / 100 + b;
+  f *= pc('food', 0);
+  p *= pc(
+    'prod',
+    (B.workshop ? 0.25 : 0) + (B.factory ? 0.5 : 0) + (B.pyramids ? 0.25 : 0) + (wD ? 0.25 : 0),
+  );
+  g *= pc('gold', (B.market ? 0.5 : 0) + (B.bank ? 0.3 : 0));
+  sci *= pc(
+    'sci',
+    (B.library ? 0.5 : 0) + (B.university ? 0.5 : 0) + (B.lab ? 0.5 : 0) + (B.observatory ? 0.5 : 0),
+  );
+  cult *= pc('cult', wL ? 0.25 : 0);
+  // simPlayer: nur für die Balance-Simulation – Spielerplatz ohne KI-Schwierigkeitsfaktor
+  if (civ(ct.civ).ai && !civ(ct.civ).simPlayer) {
+    const am = DIFF[G.diff ?? 1].ai;
+    p *= am;
+    sci *= am;
+  }
+  return { f, p, g, sci, cult, s: f - ct.pop * 2, worked };
+}
+export function itemCost(k) {
+  return Math.round((UN[k] ? UN[k].c : BU[k] ? BU[k].c : 0) * SM());
+}
+export function itemMul(k, e, ct) {
+  let m = 1;
+  if (k === 'spaceship' && ct && hasW(ct.civ, 'apollo')) m += 1;
+  if (UN[k]) {
+    m += (e.unitProd || 0) / 100;
+    if (UN[k].s > 4 && ct && ct.blds.barracks) m += 0.25;
+    if (UN[k].mtd && ct && ct.blds.stable) m += 0.25;
+    if (k === 'settler') m += (e.settlerProd || 0) / 100;
+    if (k === 'sword' && ct && ct.blds.ironforge) m += 0.5;
+  } else if (BU[k]) m += ((e.bldProd || 0) + (BU[k].w ? e.wonderProd || 0 : 0)) / 100;
+  return m;
+}
+export function bestMil(c) {
+  let b = 'warrior';
+  for (const k in UN)
+    if (
+      !UN[k].siege &&
+      !UN[k].naval &&
+      !notForCiv(c, k) &&
+      (!UN[k].needs || hasRes(c.id, UN[k].needs)) &&
+      UN[k].s > UN[b].s &&
+      (!UN[k].t || c.techs[UN[k].t])
+    )
+      b = k;
+  return b;
+}
+// Grund, warum etwas (noch) nicht gebaut werden kann – für die Anzeige
+export function whyNot(ct, k) {
+  const r = resWhy(ct.civ, k);
+  if (r) return r;
+  if (k === 'spaceship' && !ct.blds.lab) return 'benötigt ein Forschungslabor in dieser Stadt';
+  return '';
+}
+export function canBuild(ct, k) {
+  const c = civ(ct.civ);
+  if (k === 'wealth') return true;
+  if (notForCiv(c, k)) return false;
+  if (resWhy(c.id, k)) return false;
+  if (UN[k]) return (!UN[k].t || !!c.techs[UN[k].t]) && (!UN[k].naval || coastal(ct));
+  const b = BU[k];
+  if (!b || ct.blds[k]) return false;
+  if (b.t && !c.techs[b.t]) return false;
+  if (b.coast && !coastal(ct)) return false;
+  if (b.w && (G.wonders || {})[k] != null) return false;
+  if (b.w && G.cities.some((x) => x.civ === c.id && x !== ct && x.build === k)) return false;
+  if (k === 'spaceship' && G.cities.some((x) => x.civ === c.id && x !== ct && x.build === 'spaceship'))
+    return false;
+  if (k === 'spaceship' && !ct.blds.lab) return false;
+  return true;
+}
+export function buildList(ct) {
+  const c = civ(ct.civ),
+    mil = [];
+  for (const L of LINES) {
+    let best = null,
+      ok = null;
+    for (const k0 of L) {
+      const k = replOf(c, k0),
+        d = UN[k];
+      if ((!d.t || c.techs[d.t]) && (!d.naval || coastal(ct))) {
+        best = k;
+        if (canBuild(ct, k)) ok = k;
+      }
+    }
+    if (ok) mil.push(ok);
+    if (best && best !== ok) mil.push(best);
+  }
+  const bl = Object.keys(BU).filter(
+    (k) =>
+      canBuild(ct, k) || (!notForCiv(c, k) && !ct.blds[k] && (!BU[k].t || c.techs[BU[k].t]) && whyNot(ct, k)),
+  );
+  return [
+    'settler',
+    'worker',
+    'scout',
+    ...mil,
+    ...bl.filter((k) => !BU[k].w),
+    ...bl.filter((k) => BU[k].w),
+    'wealth',
+  ];
+}
+export function itemName(k) {
+  return !k ? '—' : k === 'wealth' ? 'Reichtum' : (UN[k] || BU[k]).n;
+}
+export function suggest(ct) {
+  const c = civ(ct.civ),
+    e = fx(c),
+    h = happy(c, e).v,
+    cs = citiesOf(c.id),
+    mil = unitsOf(c.id).filter((u) => UN[u.type].s > 4).length;
+  const settlers =
+      unitsOf(c.id).filter((u) => u.type === 'settler').length +
+      G.cities.filter((x) => x.civ === c.id && x !== ct && x.build === 'settler').length,
+    bm = bestMil(c);
+  if (!unitAt(ct.i) && mil < cs.length) return bm;
+  if (h < 1)
+    for (const k0 of ['bath', 'temple', 'plaza', 'colosseum', 'stadium']) {
+      const k = replOf(c, k0);
+      if (canBuild(ct, k)) return k;
+    }
+  if (
+    unitsOf(c.id).filter((u) => u.type === 'worker').length +
+      G.cities.filter((x) => x.civ === c.id && x !== ct && x.build === 'worker').length <
+      Math.ceil(cs.length / 2) &&
+    G.tiles.some((T) => T.own === c.id && T.r && IMP[T.r] && !T.imp && c.techs[IMP[T.r].t])
+  )
+    return 'worker';
+  if (cs.length < (c.ai ? 6 : 5) && settlers < 1 && ct.pop >= 2 && h >= 0) return 'settler';
+  if (c.ai && c.war && coastal(ct) && rnd() < 0.12) {
+    const nv = ['destroyer', 'frigate'].find((k) => canBuild(ct, k));
+    if (nv) return nv;
+  }
+  if (c.ai && !c.war && rnd() < 0.25) {
+    const ws = Object.keys(BU).filter((k) => BU[k].w && canBuild(ct, k));
+    if (ws.length && cityY(ct, e).p >= 4) return ws[Math.floor(rnd() * ws.length)];
+  }
+  if (c.ai && mil < cs.length * (G.turn > 80 ? 2.2 : 1.5)) {
+    const sg = c.war && LINES[2].filter((k) => canBuild(ct, k)).pop();
+    return sg && rnd() < 0.3 ? sg : bm;
+  }
+  for (const k0 of [
+    'monument',
+    'granary',
+    'library',
+    'market',
+    'temple',
+    'barracks',
+    'ironforge',
+    'workshop',
+    'walls',
+    'university',
+    'colosseum',
+    'bank',
+    'factory',
+    'lab',
+    'stadium',
+    'spaceship',
+  ]) {
+    const k = replOf(c, k0);
+    if (canBuild(ct, k)) return k;
+  }
+  return c.ai ? bm : 'wealth';
+}
+export function spotFor(ct, k) {
+  if (UN[k] && UN[k].naval) {
+    for (const n of nbrs(ct.i)) if (G.tiles[n].t === 'water' && room(n, ct.civ)) return n;
+    return -1;
+  }
+  return freeSpot(ct.i, ct.civ);
+}
+export function freeSpot(i, cid) {
+  if (room(i, cid)) return i;
+  for (const n of nbrs(i)) if (G.tiles[n].t !== 'water' && room(n, cid) && !cityAt(n)) return n;
+  return -1;
+}
+// Weltwunder und Raumschiff lassen sich nicht mit Gold kaufen
+export function canBuy(ct) {
+  const k = ct.build;
+  return !!k && k !== 'wealth' && k !== 'spaceship' && !(BU[k] && BU[k].w);
+}
+export function buyCost(ct) {
+  const c = civ(ct.civ),
+    k = ct.build;
+  if (!canBuy(ct)) return 0;
+  const rem = Math.max(0, itemCost(k) - ct.prodP);
+  return Math.round((rem * 2.2 + 10) * (1 - (fx(c).buyCost || 0) / 100));
+}
+export function produce(ct, c, e, m) {
+  let k = ct.build;
+  if (k && !UN[k] && !canBuild(ct, k)) k = ct.build = null;
+  const y = cityY(ct, e);
+  if (!k) {
+    if (c.ai) k = ct.build = suggest(ct);
+    else {
+      ct.prodP += y.p * m.p;
+      return;
+    }
+  }
+  if (k === 'wealth') {
+    c.gold += y.p * m.p * 0.5;
+    return;
+  }
+  ct.prodP += y.p * m.p * itemMul(k, e, ct);
+  const cost = itemCost(k);
+  if (ct.prodP < cost) return;
+  if (UN[k]) {
+    if (k === 'settler' && (ct.pop < 2 || m.k === 2)) {
+      ct.prodP = Math.min(ct.prodP, cost);
+      return;
+    }
+    const sp = spotFor(ct, k);
+    if (sp < 0) return;
+    ct.prodP -= cost;
+    if (k === 'settler') ct.pop--;
+    G.units.push(mkUnit(c.id, k, sp));
+    if (c.id === 0) hooks.snd('built');
+    if (c.id === 0) log(0, `${ct.name}: ${UN[k].n} fertig`);
+    if (c.ai) ct.build = suggest(ct);
+  } else {
+    ct.prodP -= cost;
+    ct.blds[k] = 1;
+    if (BU[k].repl) ct.blds[BU[k].repl] = 1;
+    if (BU[k].w) {
+      G.wonders = G.wonders || {};
+      G.wonders[k] = ct.id;
+      for (const x of G.cities) if (x !== ct && x.build === k) x.build = civ(x.civ).ai ? null : null;
+      log(c.id, `Weltwunder: ${c.name} vollendet ${BU[k].n} in ${ct.name}!`, met(0, c.id) || c.id === 0);
+      if (k === 'greatlib') {
+        const av = TE.filter((t) => canRes(c, t[0])).sort((a, b) => techCost(a[0], c) - techCost(b[0], c));
+        if (av[0]) learn(c, av[0][0]);
+      }
+      if (c.id === 0) {
+        (G.offers = G.offers || []).push({ type: 'wonder', from: 0, k, city: ct.name });
+        hooks.snd('wonder');
+      }
+    }
+    if (c.id === 0) log(0, `${ct.name}: ${BU[k].n} errichtet`);
+    if (k === 'spaceship') {
+      finishGame(
+        c.id === 0,
+        c.id === 0
+          ? 'Dein Raumschiff hat abgehoben. Wissenschaftssieg!'
+          : `${c.name} hat ein Raumschiff gestartet.`,
+        'raumschiff',
+        c.id,
+      );
+      return;
+    }
+    if (c.ai) ct.build = suggest(ct);
+    else {
+      ct.build = null;
+      log(0, `${ct.name}: Was soll als Nächstes gebaut werden?`);
+    }
+  }
+}
+export function canFound(u) {
+  if (u.type !== 'settler') return 'Nur Siedler';
+  const T = G.tiles[u.i];
+  if (T.t === 'water' || T.t === 'mount') return 'Ungeeignetes Gelände';
+  if (G.cities.some((c) => dist(c.i, u.i) < 3)) return 'Zu nah an einer anderen Stadt';
+  if (T.own !== -1 && T.own !== u.civ) return 'Fremdes Gebiet';
+  return null;
+}
+export function found(u) {
+  const c = civ(u.civ),
+    name = c.names[c.ni % c.names.length] + (c.ni >= c.names.length ? ' II' : '');
+  c.ni++;
+  const ct = {
+    id: G.nid++,
+    civ: c.id,
+    name,
+    i: u.i,
+    pop: 1,
+    food: 0,
+    prodP: 0,
+    build: null,
+    blds: {},
+    focus: 'bal',
+    hp: 100,
+    cap: !citiesOf(c.id).length,
+    founder: c.id,
+  };
+  ct.ocap = ct.cap;
+  G.cities.push(ct);
+  checkPromises(ct);
+  for (const j of ringR(u.i, 2)) {
+    const T = G.tiles[j];
+    if (T.own === -1) {
+      T.own = c.id;
+      T.oc = ct.id;
+    }
+  }
+  G.tiles[u.i].own = c.id;
+  G.tiles[u.i].oc = ct.id;
+  removeUnit(u);
+  ct.build = c.ai ? suggest(ct) : null;
+  log(c.id, c.id === 0 ? `${name} wurde gegründet.` : `${c.name} gründet ${name}.`, 0);
+  return ct;
+}
+export function upkeep(c) {
+  const e = fx(c),
+    h = happy(c, e),
+    m = mods(h.v);
+  let sci = 0,
+    cult = 0,
+    gold = 0;
+  for (const ct of citiesOf(c.id)) {
+    const y = cityY(ct, e);
+    gold += y.g;
+    sci += y.sci;
+    cult += y.cult;
+    let s = y.s;
+    if (s > 0) s *= m.g;
+    ct.food += s;
+    const need = foodNeed(ct.pop);
+    if (ct.food >= need) {
+      ct.pop++;
+      if (ct.civ === 0) hooks.snd('grow');
+      ct.food = ct.blds.granary ? need * 0.3 : 0;
+      if (c.id === 0) log(0, `${ct.name} wächst auf Größe ${ct.pop}.`);
+    } else if (ct.food < 0) {
+      if (ct.pop > 1) {
+        ct.pop--;
+        if (c.id === 0) log(0, `${ct.name} hungert und schrumpft.`);
+      }
+      ct.food = 0;
+    }
+    produce(ct, c, e, m);
+    if (G.over) return;
+    ct.hp = Math.min(100, ct.hp + 15);
+    grow(ct, y.cult);
+  }
+  const us = unitsOf(c.id),
+    up = Math.max(0, us.length - (citiesOf(c.id).length + 3));
+  c.gold += gold - up + (e.dealGold || 0) * dealsOf(c.id);
+  if (c.gold < 0) {
+    const v = us.filter((u) => u.type !== 'settler').pop();
+    if (v) {
+      removeUnit(v);
+      log(c.id, `Leere Staatskasse: ${UN[v.type].n} aufgelöst.`, c.id === 0);
+    }
+    c.gold = 0;
+  }
+  c.cult += cult;
+  c.cultT = (c.cultT || 0) + cult;
+  c.resP += sci;
+  if (c.res && c.resP >= techCost(c.res, c)) {
+    c.resP -= techCost(c.res, c);
+    learn(c, c.res);
+  }
+  for (const u of us) {
+    const T = G.tiles[u.i];
+    u.hp = Math.min(100, u.hp + (cityAt(u.i) ? 25 : T.own === c.id ? 15 : 10));
+  }
+  if (c.rcd > 0) c.rcd--;
+  else if (h.v <= -10) {
+    const ch = Math.min(0.6, 0.2 + 0.03 * (-h.v - 10)) * (1 - (e.rebel || 0) / 100);
+    if (rnd() < ch) {
+      spawnRebels(c, h.v);
+      c.rcd = 3;
+    }
+  }
+}
+export function grow(ct, cu) {
+  ct.cs = (ct.cs || 0) + cu;
+  ct.bx = ct.bx || 0;
+  const need = Math.round((10 + ct.bx * 12) * SM() * (fx(civ(ct.civ)).borderFast ? 0.6 : 1));
+  if (ct.cs < need) return;
+  const cand = ringR(ct.i, 3).filter(
+    (i) => G.tiles[i].own === -1 && nbrs(i).some((n) => G.tiles[n].oc === ct.id),
+  );
+  if (!cand.length) return;
+  const sc = (i) => {
+    const T = G.tiles[i],
+      y = tY(i);
+    return (
+      (T.r ? (RES[T.r].lux ? 6 : RES[T.r].strat ? 4 : 3) : 0) + y.f + y.p + y.g * 0.5 - dist(i, ct.i) * 0.5
+    );
+  };
+  cand.sort((a, b) => sc(b) - sc(a));
+  const t = cand[0];
+  G.tiles[t].own = ct.civ;
+  G.tiles[t].oc = ct.id;
+  ct.cs -= need;
+  ct.bx++;
+  if (ct.civ === 0) log(0, `Die Grenzen von ${ct.name} wachsen.`);
+}
+export function totals(c) {
+  const e = fx(c),
+    m = mods(happy(c, e).v);
+  let g = 0,
+    s = 0,
+    k = 0;
+  for (const ct of citiesOf(c.id)) {
+    const y = cityY(ct, e);
+    g += ct.build === 'wealth' ? y.g + y.p * m.p * 0.5 : y.g;
+    s += y.sci;
+    k += y.cult;
+  }
+  const up = Math.max(0, unitsOf(c.id).length - (citiesOf(c.id).length + 3));
+  return { g: g - up + (e.dealGold || 0) * dealsOf(c.id), s, k, up };
+}
+export function score(c) {
+  let s = 0;
+  for (const ct of citiesOf(c.id)) s += 4 + ct.pop * 2;
+  return s + Object.keys(c.techs).length * 5 + Object.keys(c.pol).length * 3;
+}

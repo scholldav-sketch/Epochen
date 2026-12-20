@@ -1,0 +1,1418 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+    <title>Epochen</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Epochen" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta
+      name="claude:search"
+      content="Epochen ist ein spielbarer Prototyp eines rundenbasierten 4X-Strategiespiels im Stil von Civilization 1, gebaut fürs Smartphone im Hochformat. Man gründet Städte auf einer Hexkarte, erforscht Technologien, führt Krieg gegen KI-Reiche, verwaltet eine reichsweite Zufriedenheit mit Rebellen und wählt Sozialpolitiken und Ideologien wie in Civilization 5. Retro-Look mit dunklem Interface und bunter Hexkarte."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJza3kiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMTYzOTRhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBiMWQyNCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iaGV4IiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2Y2YzY0ZSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNlMDlhMmMiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIGZpbGw9InVybCgjc2t5KSIvPgogIDwhLS0gSGV4ZmVsZCAtLT4KICA8cG9seWdvbiBwb2ludHM9IjUxMiwxMzIgODQxLDMyMiA4NDEsNzAyIDUxMiw4OTIgMTgzLDcwMiAxODMsMzIyIiBmaWxsPSJ1cmwoI2hleCkiIHN0cm9rZT0iIzVhMzUxMCIgc3Ryb2tlLXdpZHRoPSIyMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDwhLS0gU29ubmUgLS0+CiAgPGNpcmNsZSBjeD0iNTEyIiBjeT0iMzcyIiByPSI5MiIgZmlsbD0iI2ZmZjRjZiIvPgogIDwhLS0gU3R1ZmVucHlyYW1pZGUgLS0+CiAgPGcgZmlsbD0iIzFiMmYzOCI+CiAgICA8cmVjdCB4PSIyOTIiIHk9IjY0MCIgd2lkdGg9IjQ0MCIgaGVpZ2h0PSI3OCIgcng9IjYiLz4KICAgIDxyZWN0IHg9IjM0MiIgeT0iNTY2IiB3aWR0aD0iMzQwIiBoZWlnaHQ9IjgwIiByeD0iNiIvPgogICAgPHJlY3QgeD0iMzkyIiB5PSI0OTIiIHdpZHRoPSIyNDAiIGhlaWdodD0iODAiIHJ4PSI2Ii8+CiAgICA8cmVjdCB4PSI0NDIiIHk9IjQyMCIgd2lkdGg9IjE0MCIgaGVpZ2h0PSI3OCIgcng9IjYiLz4KICAgIDxyZWN0IHg9IjQ5MCIgeT0iNTYwIiB3aWR0aD0iNDQiIGhlaWdodD0iMTU4IiBmaWxsPSIjZjZjNjRlIi8+CiAgPC9nPgogIDwhLS0gQm9kZW4gLS0+CiAgPHBhdGggZD0iTTIyMyA3MTggTDgwMSA3MTggTDgwMSA3MDIgTDUxMiA4NjggTDIyMyA3MDIgWiIgZmlsbD0iIzdhNGExNiIvPgo8L3N2Zz4K"
+    />
+    <meta name="theme-color" content="#10242a" />
+    <style>
+      /* VOICE: verspieltes Retro-Strategiespiel, knapp und klar
+   IDEA: ein Spielbrett aus Hexfeldern in einem dunklen Spielkasten
+   PICTURE: die Karte selbst, vollflächig
+   COLOUR+TYPE: tiefes Seegrün, Koralle als Akzent; Pixelify Sans + Rubik
+   LAYOUT: Statusleiste oben, Karte, Bottom-Sheet, Daumenleiste unten */
+      :root {
+        color-scheme: dark;
+        --bg: #0a1b20;
+        --pan: #12292f;
+        --pan2: #1a3840;
+        --line: #24474f;
+        --ink: #eef3ea;
+        --mute: #9db7b2;
+        --acc: #ff6b4a;
+        --good: #6fd08c;
+        --warn: #f0c75e;
+        --bad: #ff5a5f;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.45 Rubik,
+          system-ui,
+          sans-serif;
+        overflow: hidden;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        border: 0;
+        background: none;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--acc);
+        outline-offset: 2px;
+      }
+      .px {
+        font-family: 'Pixelify Sans', Rubik, sans-serif;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <style>
+      #app {
+        display: grid;
+        grid-template-rows: auto 1fr auto auto;
+        height: 100dvh;
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+      #top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px 10px;
+        background: var(--pan);
+        border-bottom: 1px solid var(--line);
+      }
+      .chip {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 36px;
+        padding: 4px 10px;
+        border-radius: 10px;
+        background: var(--pan2);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .chip b {
+        font-family: Rubik, sans-serif;
+        font-size: 15px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .chip .d {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+        flex: none;
+      }
+      .chip.grow {
+        flex: 1 1 140px;
+        justify-content: space-between;
+      }
+      .chip small {
+        color: var(--mute);
+      }
+      .chip.grow > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #mapwrap {
+        position: relative;
+        overflow: hidden;
+        background: #071418;
+      }
+      #map {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        display: block;
+      }
+      #zoom {
+        position: absolute;
+        right: 8px;
+        top: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      #zoom button[hidden] {
+        display: none;
+      }
+      #zoom button {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: rgba(10, 27, 32, 0.85);
+        border: 1px solid var(--line);
+        font: 700 20px 'Pixelify Sans';
+      }
+      #toast {
+        position: absolute;
+        left: 8px;
+        right: 60px;
+        top: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        pointer-events: none;
+      }
+      .tst {
+        pointer-events: auto;
+        background: rgba(10, 27, 32, 0.94);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--acc);
+        padding: 8px 10px;
+        border-radius: 10px;
+        font-size: 13px;
+        animation: tin 0.25s ease-out;
+      }
+      @keyframes tin {
+        from {
+          transform: translateY(-8px);
+          opacity: 0;
+        }
+      }
+    </style>
+    <div id="app">
+      <header id="top"></header>
+      <div id="mapwrap">
+        <canvas id="map"></canvas>
+        <div id="toast"></div>
+        <button id="updBar" hidden>Neue Version verfügbar – tippen zum Aktualisieren</button>
+        <div id="tip" hidden role="status"></div>
+        <div id="zoom">
+          <button data-z="1.2" aria-label="Hineinzoomen">+</button
+          ><button data-z="0.83" aria-label="Herauszoomen">−</button
+          ><button data-z="c" aria-label="Zentrieren" style="font-size: 15px">◎</button
+          ><button
+            data-act="undo"
+            id="undoBtn"
+            aria-label="Zug zurücknehmen"
+            hidden
+            style="background: var(--acc); color: #1b0b06"
+          >
+            ↶
+          </button>
+        </div>
+      </div>
+
+      <style>
+        #sheet {
+          background: var(--pan);
+          border-top: 1px solid var(--line);
+          max-height: 44dvh;
+          overflow: auto;
+          padding: 10px 12px 12px;
+        }
+        #sheet:empty {
+          display: none;
+        }
+        .sh-h {
+          display: flex;
+          align-items: flex-start;
+          gap: 10px;
+        }
+        .sh-h > div {
+          flex: 1;
+        }
+        .sh-h h2 {
+          margin: 0;
+          font:
+            700 22px/1.1 'Pixelify Sans',
+            sans-serif;
+        }
+        .sh-h span {
+          display: block;
+          color: var(--mute);
+          font-size: 13px;
+          margin-top: 2px;
+        }
+        .sh-h .uic {
+          display: grid;
+          place-items: center;
+          width: 44px;
+          height: 44px;
+          flex: none;
+          margin: 0;
+        }
+        .prob {
+          display: flex;
+          align-items: baseline;
+          gap: 10px;
+          margin-top: 8px;
+        }
+        .prob b {
+          font:
+            700 34px/1 Rubik,
+            sans-serif;
+          font-variant-numeric: tabular-nums;
+        }
+        .prob span {
+          color: var(--mute);
+        }
+        .pbar {
+          display: flex;
+          height: 12px;
+          border-radius: 6px;
+          overflow: hidden;
+          margin-top: 8px;
+          background: #0a1b20;
+        }
+        .pbar i {
+          display: block;
+          height: 100%;
+        }
+        .plg {
+          display: flex;
+          justify-content: space-between;
+          gap: 6px;
+          flex-wrap: wrap;
+          font-size: 12px;
+          color: var(--mute);
+          margin-top: 4px;
+        }
+        .cur.need {
+          border: 1px solid var(--acc);
+        }
+        .rec {
+          font-style: normal;
+          font-size: 10px;
+          font-weight: 700;
+          background: var(--acc);
+          color: #1b0b06;
+          border-radius: 5px;
+          padding: 1px 5px;
+          vertical-align: 2px;
+          margin-left: 4px;
+        }
+        .opt b svg {
+          vertical-align: -2px;
+          margin-right: 4px;
+        }
+        .opt b .bic {
+          display: inline-grid;
+          vertical-align: middle;
+          margin-right: 6px;
+        }
+        .opt b .bic svg {
+          margin: 0;
+        }
+        .sh-h .x {
+          margin-left: auto;
+          width: 40px;
+          height: 36px;
+          border-radius: 10px;
+          background: var(--pan2);
+          font-size: 18px;
+        }
+        .acts {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-top: 10px;
+        }
+        .btn {
+          min-height: 44px;
+          padding: 8px 14px;
+          border-radius: 12px;
+          background: var(--pan2);
+          border: 1px solid var(--line);
+          font-weight: 500;
+        }
+        .btn.pri {
+          background: var(--acc);
+          border-color: var(--acc);
+          color: #1b0b06;
+          font-weight: 700;
+        }
+        .btn:disabled {
+          opacity: 0.45;
+          cursor: default;
+        }
+        .hint {
+          color: var(--mute);
+          font-size: 13px;
+          margin: 8px 0 0;
+        }
+        .warn {
+          background: rgba(255, 90, 95, 0.12);
+          border: 1px solid rgba(255, 90, 95, 0.4);
+          color: #ffc9c9;
+          padding: 6px 10px;
+          border-radius: 10px;
+          font-size: 13px;
+          margin: 8px 0 0;
+        }
+        .yl {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 6px;
+          margin-top: 10px;
+        }
+        .yl div {
+          background: var(--pan2);
+          border-radius: 10px;
+          padding: 6px 4px;
+          text-align: center;
+          font-size: 11px;
+          color: var(--mute);
+        }
+        .yl b {
+          display: block;
+          color: var(--ink);
+          font:
+            700 17px Rubik,
+            sans-serif;
+          font-variant-numeric: tabular-nums;
+        }
+        .seg {
+          display: flex;
+          gap: 4px;
+          margin-top: 10px;
+          background: var(--pan2);
+          border-radius: 12px;
+          padding: 3px;
+        }
+        .seg button {
+          flex: 1;
+          min-height: 38px;
+          border-radius: 9px;
+          font-size: 12.5px;
+          padding: 0 4px;
+        }
+        .pplg {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-top: 10px;
+        }
+        .pplg button {
+          min-height: 40px;
+          padding: 0 10px;
+          border-radius: 9px;
+          background: var(--pan2);
+          font-size: 13px;
+          border-left: 6px solid var(--pc, #888);
+        }
+        .pplg button.on {
+          background: var(--ink);
+          color: var(--bg);
+          font-weight: 700;
+        }
+        .pplI {
+          display: flex;
+          gap: 10px;
+          align-items: flex-start;
+          margin-top: 10px;
+          background: var(--pan2);
+          border-radius: 12px;
+          padding: 10px;
+          font-size: 13px;
+          line-height: 1.4;
+        }
+        .pplI canvas {
+          width: 132px;
+          height: 79px;
+          image-rendering: pixelated;
+          border-radius: 8px;
+          flex: none;
+        }
+        .pplI b {
+          color: var(--ink);
+        }
+        .seg button.on {
+          background: var(--ink);
+          color: var(--bg);
+          font-weight: 700;
+        }
+        .bar {
+          height: 8px;
+          background: #0a1b20;
+          border-radius: 5px;
+          overflow: hidden;
+          margin-top: 6px;
+        }
+        .bar i {
+          display: block;
+          height: 100%;
+          background: var(--acc);
+        }
+        .cur {
+          margin-top: 10px;
+          background: var(--pan2);
+          border-radius: 12px;
+          padding: 10px;
+        }
+        .cur .row {
+          display: flex;
+          justify-content: space-between;
+          gap: 8px;
+          align-items: center;
+        }
+        .opts {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+          gap: 6px;
+          margin-top: 8px;
+        }
+        .opt {
+          text-align: left;
+          padding: 8px 10px;
+          border-radius: 10px;
+          background: #0e2328;
+          border: 1px solid var(--line);
+          min-height: 44px;
+        }
+        .opt b {
+          display: block;
+          font-size: 14px;
+        }
+        .opt small {
+          color: var(--mute);
+          font-size: 12px;
+        }
+        .opt.on {
+          border-color: var(--acc);
+          box-shadow: inset 0 0 0 1px var(--acc);
+        }
+        .tags {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px;
+          margin-top: 8px;
+        }
+        .tags span {
+          font-size: 12px;
+          background: #0e2328;
+          border-radius: 6px;
+          padding: 2px 7px;
+          color: var(--mute);
+        }
+        h4 {
+          margin: 12px 0 0;
+          font-size: 12px;
+          color: var(--mute);
+          font-weight: 500;
+        }
+      </style>
+      <section id="sheet" aria-live="polite"></section>
+
+      <style>
+        #nav {
+          display: flex;
+          gap: 6px;
+          padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+          background: var(--pan);
+          border-top: 1px solid var(--line);
+        }
+        #nav .nb {
+          position: relative;
+          min-width: 56px;
+          min-height: 52px;
+          border-radius: 12px;
+          background: var(--pan2);
+          font-size: 12px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 2px;
+          padding: 4px 8px;
+        }
+        #nav .nb svg {
+          width: 20px;
+          height: 20px;
+        }
+        #nav .nb .dot {
+          position: absolute;
+          top: 5px;
+          right: 7px;
+          width: 9px;
+          height: 9px;
+          border-radius: 50%;
+          background: var(--acc);
+        }
+        #main.ready {
+          animation: readyPulse 1.6s ease-in-out infinite;
+        }
+        @keyframes readyPulse {
+          0%,
+          100% {
+            box-shadow: 0 0 0 0 rgba(255, 210, 90, 0.7);
+          }
+          50% {
+            box-shadow: 0 0 0 8px rgba(255, 210, 90, 0);
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          #main.ready {
+            animation: none;
+            outline: 3px solid #ffd25a;
+          }
+        }
+        #main {
+          flex: 1;
+          min-height: 52px;
+          border-radius: 12px;
+          background: var(--acc);
+          color: #1b0b06;
+          font:
+            700 16px Rubik,
+            sans-serif;
+        }
+      </style>
+      <nav id="nav">
+        <button class="nb" data-act="tech">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M7 2h6M8 2v5l-4 9a1.5 1.5 0 0 0 1.4 2h9.2A1.5 1.5 0 0 0 16 16l-4-9V2" /></svg
+          >Technik
+        </button>
+        <button class="nb" data-act="pol" id="polBtn">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M3 17h14M4 17V9m4 8V9m4 8V9m4 8V9M2 8l8-5 8 5z" /></svg
+          >Politik
+        </button>
+        <button class="nb" data-act="dip" id="dipBtn">
+          <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+          >
+            <path d="M1 8l4-3 3 1 2-1 3 1 6 2M1 8l3 5 2 1M19 8l-3 5-4 2-3-2-2-2 3-2 2 1" /></svg
+          >Diplomatie
+        </button>
+        <button class="nb" data-act="menu">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M3 5h14M3 10h14M3 15h14" /></svg
+          >Menü
+        </button>
+        <button id="main" data-act="main">Runde beenden</button>
+      </nav>
+    </div>
+
+    <style>
+      #modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(3, 10, 12, 0.72);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        z-index: 30;
+      }
+      #modal[hidden] {
+        display: none;
+      }
+      .mbox {
+        background: var(--pan);
+        width: min(760px, 100%);
+        max-height: 88dvh;
+        border-radius: 18px 18px 0 0;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--line);
+      }
+      .mh {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 14px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .mh h2 {
+        margin: 0;
+        font:
+          700 24px 'Pixelify Sans',
+          sans-serif;
+        flex: 1;
+      }
+      .mh button {
+        width: 44px;
+        height: 40px;
+        border-radius: 10px;
+        background: var(--pan2);
+        font-size: 20px;
+      }
+      .mb {
+        overflow: auto;
+        padding: 4px 14px 20px;
+      }
+      .sub {
+        color: var(--mute);
+        margin: 8px 0;
+      }
+      .mb h3 {
+        font:
+          700 16px 'Pixelify Sans',
+          sans-serif;
+        margin: 16px 0 6px;
+        color: var(--warn);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 8px;
+      }
+      .card {
+        text-align: left;
+        background: var(--pan2);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .card b {
+        font-size: 15px;
+      }
+      .card small {
+        color: var(--mute);
+        font-size: 12px;
+        line-height: 1.35;
+      }
+      .card.done {
+        opacity: 0.5;
+      }
+      .card.lock {
+        opacity: 0.7;
+      }
+      .card.q {
+        border-color: var(--warn);
+        box-shadow: inset 0 0 0 1px var(--warn);
+      }
+      .card.av {
+        border-color: #3f6d75;
+      }
+      .card.cur {
+        border-color: var(--acc);
+        box-shadow: inset 0 0 0 1px var(--acc);
+      }
+      .card .meta {
+        font-size: 12px;
+        color: var(--warn);
+      }
+      .tree {
+        background: var(--pan2);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 10px;
+        margin-top: 10px;
+      }
+      .tree header {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: baseline;
+        flex-wrap: wrap;
+      }
+      .tree header b {
+        font:
+          700 18px 'Pixelify Sans',
+          sans-serif;
+      }
+      .tree header small {
+        color: var(--mute);
+      }
+      .pols {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .pol {
+        text-align: left;
+        background: #0e2328;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px;
+        min-height: 56px;
+      }
+      .pol b {
+        display: block;
+        font-size: 13px;
+      }
+      .pol small {
+        color: var(--mute);
+        font-size: 12px;
+      }
+      .pol.took {
+        background: rgba(111, 208, 140, 0.14);
+        border-color: var(--good);
+      }
+      .pol.can {
+        border-color: var(--acc);
+      }
+      .pol:disabled:not(.took) {
+        opacity: 0.45;
+      }
+      .fin {
+        font-size: 12px;
+        color: var(--mute);
+        margin-top: 6px;
+      }
+      .fin.on {
+        color: var(--good);
+      }
+      ul.help {
+        padding-left: 18px;
+        margin: 4px 0 12px;
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      ul.help li {
+        margin: 6px 0;
+      }
+      .vic {
+        background: var(--pan2);
+        border-radius: 12px;
+        padding: 10px 12px;
+        margin: 10px 0;
+      }
+      .vic h3 {
+        margin: 0 0 4px;
+      }
+      .vic p {
+        margin: 4px 0;
+        font-size: 13px;
+      }
+      .vic .bar {
+        margin-top: 6px;
+      }
+      table.hp {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 6px;
+      }
+      table.hp td {
+        padding: 6px 2px;
+        border-bottom: 1px solid var(--line);
+      }
+      table.hp td:last-child {
+        text-align: right;
+        font:
+          700 15px Rubik,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .tier {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .tier div {
+        background: var(--pan2);
+        border-radius: 10px;
+        padding: 8px;
+        font-size: 12px;
+        color: var(--mute);
+        border: 1px solid var(--line);
+      }
+      .tier div.on {
+        border-color: var(--acc);
+        color: var(--ink);
+      }
+      .tier b {
+        display: block;
+        color: var(--ink);
+        font-size: 13px;
+      }
+      .stack {
+        margin-top: 10px;
+      }
+      .stack small {
+        color: var(--mute);
+      }
+      .stack > div {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        margin-top: 6px;
+      }
+      .stack .sti {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        min-width: 64px;
+        padding: 6px 4px;
+        border-radius: 10px;
+        background: var(--pan2);
+        border: 2px solid transparent;
+        font-size: 11px;
+      }
+      .stack .sti span {
+        color: var(--ink);
+      }
+      .stack .sti.on {
+        border-color: var(--ink);
+      }
+      .sh-h .nextc {
+        margin-left: auto;
+        margin-right: 8px;
+        white-space: nowrap;
+        padding: 0 12px;
+        min-height: 40px;
+      }
+      .aud .audimg {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16/9;
+        object-fit: cover;
+        border: 4px solid #4a2a18;
+        border-bottom: 0;
+        border-radius: 12px 12px 0 0;
+        margin-top: 8px;
+        background: #e6c995;
+      }
+      .pplI img {
+        width: 142px;
+        aspect-ratio: 16/9;
+        object-fit: cover;
+        border-radius: 8px;
+        flex: none;
+      }
+      .oppP {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .oppP label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+      }
+      .oppP select {
+        flex: 1;
+        min-height: 38px;
+        border-radius: 9px;
+        background: var(--pan2);
+        color: var(--ink);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 0 8px;
+        font: inherit;
+      }
+      .aud canvas {
+        display: block;
+        width: 100%;
+        aspect-ratio: 120/72;
+        image-rendering: pixelated;
+        border: 4px solid #4a2a18;
+        border-bottom: 0;
+        border-radius: 12px 12px 0 0;
+        margin-top: 8px;
+        background: #e6c995;
+      }
+      /* Ereigniskarten und Ruinen: Bildfeld über dem Pergament */
+      .evpic {
+        display: grid;
+        place-items: center;
+        height: 118px;
+        margin-top: 8px;
+        font-size: 64px;
+        line-height: 1;
+        border: 4px solid #4a2a18;
+        border-bottom: 0;
+        border-radius: 12px 12px 0 0;
+        background:
+          radial-gradient(circle at 50% 60%, #f4e3b8 0 28%, transparent 60%),
+          repeating-linear-gradient(135deg, #d9bd86 0 10px, #d2b47b 10px 20px);
+        text-shadow: 0 3px 0 rgba(74, 42, 24, 0.25);
+      }
+      .slots {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 8px 0;
+      }
+      .slot {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--pan2);
+        border-radius: 12px;
+        padding: 10px;
+      }
+      .slot .sl {
+        flex: 1;
+        min-width: 0;
+        line-height: 1.35;
+      }
+      .slot .sl b {
+        display: block;
+      }
+      .slot .btn {
+        flex: none;
+        min-height: 44px;
+      }
+      .slot .btn.ic {
+        width: 44px;
+        padding: 0;
+      }
+      .slot .btn.red {
+        background: #b2452f;
+        color: #fff;
+      }
+      .filesave {
+        margin: 10px 0 4px;
+      }
+      .filesave summary {
+        cursor: pointer;
+        color: var(--acc);
+        padding: 6px 0;
+      }
+      .musrow {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 10px 0 2px;
+      }
+      .musrow input {
+        flex: 1;
+        height: 44px;
+        accent-color: var(--acc);
+      }
+      .musrow span {
+        width: 48px;
+        text-align: right;
+      }
+      .about h3 {
+        margin: 14px 0 4px;
+        font-size: 15px;
+      }
+      .about p {
+        margin: 0 0 8px;
+        line-height: 1.45;
+      }
+      .about details {
+        margin: 6px 0;
+      }
+      .about summary {
+        cursor: pointer;
+        color: var(--acc);
+        padding: 6px 0;
+      }
+      .about pre {
+        white-space: pre-wrap;
+        font-size: 11px;
+        line-height: 1.35;
+        max-height: 240px;
+        overflow: auto;
+        background: var(--pan2);
+        padding: 8px;
+        border-radius: 8px;
+      }
+      .dbox {
+        background: #ead9b0;
+        border: 4px solid #4a2a18;
+        border-radius: 0 0 12px 12px;
+        padding: 12px 14px 10px;
+        box-shadow: inset 0 0 0 2px #c9ae78;
+      }
+      .say {
+        margin: 0 0 6px;
+        color: #6b1d14;
+        font:
+          500 18px/1.35 'Pixelify Sans',
+          sans-serif;
+      }
+      .dopts {
+        display: flex;
+        flex-direction: column;
+      }
+      .dopt {
+        text-align: left;
+        font:
+          500 16px/1.3 Rubik,
+          sans-serif;
+        color: #24140a;
+        padding: 8px;
+        border-radius: 6px;
+        min-height: 44px;
+      }
+      .dopt::before {
+        content: '▸ ';
+        color: #8a3a1a;
+      }
+      .dopt:hover:not(:disabled),
+      .dopt:focus-visible {
+        background: #f7ecd0;
+      }
+      .dopt:disabled {
+        color: #8f7d5f;
+        cursor: default;
+      }
+      .dopt:disabled::before {
+        color: #b5a07a;
+      }
+      .dopt small {
+        display: block;
+        font:
+          12px/1.3 Rubik,
+          sans-serif;
+        color: #7a5a3a;
+        margin: 2px 0 0 14px;
+      }
+      .lgg {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 6px;
+      }
+      .lgi {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        background: var(--pan2);
+        border-radius: 10px;
+        padding: 6px 8px;
+      }
+      .lgi svg {
+        flex: none;
+        width: 42px;
+        height: 42px;
+        border-radius: 8px;
+        background: #0a1b20;
+      }
+      .lgi b {
+        display: block;
+        font-size: 13px;
+      }
+      .lgi small {
+        display: block;
+        font-size: 12px;
+        color: var(--mute);
+        line-height: 1.3;
+      }
+      #tip {
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        background: #ead9b0;
+        color: #3a1d0c;
+        border: 3px solid #4a2a18;
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-size: 14px;
+        line-height: 1.4;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+      }
+      #tip[hidden] {
+        display: none;
+      }
+      #tip b {
+        font-family: 'Pixelify Sans', sans-serif;
+        color: #8a3a1a;
+        margin-right: 6px;
+      }
+      #tip div {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      #tip button {
+        min-height: 40px;
+        padding: 6px 12px;
+        border-radius: 10px;
+        background: #4a2a18;
+        color: #ead9b0;
+        font-weight: 500;
+      }
+      #tip button + button {
+        background: transparent;
+        color: #4a2a18;
+        border: 1px solid #4a2a18;
+      }
+      .logl {
+        list-style: none;
+        margin: 6px 0 0;
+        padding: 0;
+      }
+      .logl li {
+        padding: 6px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .logl small {
+        color: var(--mute);
+        margin-right: 8px;
+      }
+    </style>
+    <div id="modal" hidden>
+      <div class="mbox" role="dialog" aria-modal="true">
+        <div class="mh">
+          <h2 id="mt"></h2>
+          <button data-act="mclose" aria-label="Schließen">×</button>
+        </div>
+        <div class="mb" id="mbody"></div>
+      </div>
+    </div>
+
+    <style>
+      .ver {
+        text-align: center;
+        opacity: 0.55;
+        font-size: 13px;
+        margin: 14px 0 4px;
+      }
+      #updBar {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        z-index: 40;
+        min-height: 48px;
+        border-radius: 12px;
+        background: var(--acc);
+        color: #10242a;
+        font-weight: 700;
+        border: 0;
+      }
+      #updBar[hidden] {
+        display: none;
+      }
+      .mute {
+        position: absolute;
+        top: max(12px, env(safe-area-inset-top));
+        right: 12px;
+        z-index: 2;
+        width: 48px;
+        min-height: 48px;
+        padding: 0;
+        font-size: 22px;
+        background: rgba(14, 35, 40, 0.7);
+      }
+      #start {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        overflow: auto;
+        background: radial-gradient(120% 80% at 70% 0%, #1d4a52 0%, #0a1b20 60%);
+      }
+      #start[hidden] {
+        display: none;
+      }
+      .st {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 32px 20px 40px;
+      }
+      .st h1 {
+        font:
+          700 clamp(60px, 19vw, 104px)/1 'Pixelify Sans',
+          sans-serif;
+        margin: 8px 0 14px;
+        letter-spacing: 0.01em;
+      }
+      .st h1 span {
+        color: var(--acc);
+      }
+      /* Titelbild: Panorama durch die Epochen, randlos; schwenkt langsam von der Frühzeit zur Moderne */
+      .st .hero {
+        height: clamp(190px, 52vw, 300px);
+        margin: -32px calc(50% - 50vw) -46px;
+        background: var(--hero) center / cover no-repeat;
+        animation: heroPan 48s ease-in-out infinite alternate;
+        -webkit-mask-image: linear-gradient(#000 70%, transparent);
+        mask-image: linear-gradient(#000 70%, transparent);
+      }
+      @keyframes heroPan {
+        from {
+          background-position: 0% 50%;
+        }
+        to {
+          background-position: 100% 50%;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .st .hero {
+          animation: none;
+          background-position: 50% 50%;
+        }
+      }
+      .st h1 {
+        position: relative;
+        text-shadow:
+          0 3px 0 #0a1b20,
+          0 0 18px rgba(10, 27, 32, 0.9);
+      }
+      .st .lbl {
+        font-size: 16px;
+        font-weight: 700;
+        color: #cfe0db;
+        margin-top: 22px;
+      }
+      /* Startbildschirm: Volkskarte mit fester Höhe (alle Karten im selben Rasterfeld) */
+      .pcard {
+        display: grid;
+        margin-top: 10px;
+      }
+      .pcard > div {
+        grid-area: 1 / 1;
+        visibility: hidden;
+        background: var(--pan2);
+        border-radius: 12px;
+        padding: 10px;
+        font-size: 15px;
+        line-height: 1.4;
+      }
+      .pcard > div.on {
+        visibility: visible;
+      }
+      .pcard b {
+        color: var(--ink);
+      }
+      .pcard img,
+      .pcard canvas {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16/9;
+        object-fit: cover;
+        border-radius: 8px;
+        margin-bottom: 8px;
+      }
+      .pcard canvas {
+        image-rendering: pixelated;
+      }
+      .oppP select.off {
+        opacity: 0.45;
+      }
+      .oppP label span {
+        width: 86px;
+        flex: none;
+      }
+      /* Startbildschirm: größere Bedienelemente */
+      .st .seg button {
+        min-height: 50px;
+        font-size: 16px;
+      }
+      .st .pplg button {
+        min-height: 50px;
+        padding: 0 14px;
+        font-size: 16px;
+      }
+      .st .pplI {
+        font-size: 15px;
+      }
+      .st .pplI img,
+      .st .pplI canvas {
+        width: 160px;
+      }
+      .st .oppP label {
+        font-size: 16px;
+      }
+      .st .oppP select {
+        min-height: 50px;
+        font-size: 16px;
+      }
+      .st .hint {
+        font-size: 14px;
+      }
+      .st .chk {
+        font-size: 16px;
+      }
+      .st .acts .btn,
+      .st > .btn {
+        min-height: 54px;
+        font-size: 17px;
+      }
+      .st .acts .btn {
+        flex: 1;
+      }
+    </style>
+    <div id="start">
+      <button class="btn mute" id="muteBtn" data-act="musictog" aria-label="Musik aus">🔊</button>
+      <div class="st">
+        <div
+          class="hero"
+          role="img"
+          aria-label="Landschaft durch die Epochen – von der Frühzeit bis zum Raumschiff"
+        ></div>
+        <h1 class="px">Epo<span>chen</span></h1>
+        <div class="lbl">Völker</div>
+        <div class="pcard" id="pcard"></div>
+        <div class="oppP" id="oppP"></div>
+        <div class="lbl">Schwierigkeit</div>
+        <div class="seg" id="diff">
+          <button data-n="0">Leicht</button><button data-n="1" class="on">Normal</button
+          ><button data-n="2">Schwer</button>
+        </div>
+        <div class="lbl">Spieltempo</div>
+        <div class="seg" id="speed">
+          <button data-n="0">Schnell</button><button data-n="1" class="on">Normal</button
+          ><button data-n="2">Episch</button>
+        </div>
+        <div class="lbl">Karte</div>
+        <div class="seg" id="msize">
+          <button data-n="0">Klein</button><button data-n="1" class="on">Mittel</button
+          ><button data-n="2">Groß</button>
+        </div>
+        <div class="seg" id="mtype" style="margin-top: 6px">
+          <button data-n="cont" class="on">Kontinente</button><button data-n="isl">Inseln</button
+          ><button data-n="pan">Pangäa</button>
+        </div>
+        <label
+          class="lbl"
+          style="
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            color: var(--ink);
+            font-size: 16px;
+            min-height: 50px;
+          "
+          ><input
+            type="checkbox"
+            id="tutChk"
+            checked
+            style="width: 22px; height: 22px; accent-color: var(--acc)"
+          />
+          Tutorial-Tipps für die ersten Runden</label
+        >
+        <div class="acts">
+          <button class="btn pri" data-act="new">Neues Spiel</button
+          ><button class="btn" data-act="cont" id="contBtn" hidden>Fortsetzen</button>
+        </div>
+        <div class="acts">
+          <button class="btn" data-act="slots" style="flex: 1">Gespeichertes Spiel laden</button>
+        </div>
+        <div class="acts">
+          <button class="btn" data-act="install" id="installBtn" hidden style="flex: 1">
+            📲 Als App installieren
+          </button>
+        </div>
+        <p class="hint" id="iosHint" hidden>
+          📲 Als App aufs iPhone: in Safari auf <b>Teilen</b> tippen, dann <b>„Zum Home-Bildschirm“</b>.
+        </p>
+        <p class="hint" id="startMsg"></p>
+        <p class="ver" id="verTxt"></p>
+        <input type="file" id="fileIn" accept=".json,application/json" hidden />
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

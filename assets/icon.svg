@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16394a"/>
+      <stop offset="1" stop-color="#0b1d24"/>
+    </linearGradient>
+    <linearGradient id="hex" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6c64e"/>
+      <stop offset="1" stop-color="#e09a2c"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+  <!-- Hexfeld -->
+  <polygon points="512,132 841,322 841,702 512,892 183,702 183,322" fill="url(#hex)" stroke="#5a3510" stroke-width="22" stroke-linejoin="round"/>
+  <!-- Sonne -->
+  <circle cx="512" cy="372" r="92" fill="#fff4cf"/>
+  <!-- Stufenpyramide -->
+  <g fill="#1b2f38">
+    <rect x="292" y="640" width="440" height="78" rx="6"/>
+    <rect x="342" y="566" width="340" height="80" rx="6"/>
+    <rect x="392" y="492" width="240" height="80" rx="6"/>
+    <rect x="442" y="420" width="140" height="78" rx="6"/>
+    <rect x="490" y="560" width="44" height="158" fill="#f6c64e"/>
+  </g>
+  <!-- Boden -->
+  <path d="M223 718 L801 718 L801 702 L512 868 L223 702 Z" fill="#7a4a16"/>
+</svg>

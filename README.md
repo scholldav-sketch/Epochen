@@ -1,0 +1,219 @@
+# Epochen
+
+Rundenstrategie im Stil von Civilization 1, vereinfacht für das Handy im Hochformat.
+
+## Spielen und installieren
+
+**Web-App:** https://scholldav-sketch.github.io/Epochen/
+
+- **Android (Chrome):** Seite öffnen → „Als App installieren“ auf dem Startbildschirm (oder Menü ⋮ → „App installieren“).
+- **iPhone / iPad (Safari):** Seite öffnen → Teilen → „Zum Home-Bildschirm“.
+- **Computer (Chrome / Edge):** Installieren-Symbol in der Adressleiste.
+
+Nach der Installation läuft das Spiel offline; Updates kommen automatisch (Hinweis „Neue Version verfügbar“).
+
+**Sicherung:** Menü → „Sicherung“ → Ordner wählen. Danach schreibt das Spiel nach jeder Runde `epochen-autosicherung.json` und bei „Spiel speichern“ eine Datei je Spielstand in diesen Ordner (Chrome/Edge am Computer, Chrome auf Android: dort einen Unterordner von *Download* wählen). Safari auf dem iPhone erlaubt das nicht – dort bleiben die Spielstände in der App, zusätzlich „Als Datei exportieren“.
+
+**Veröffentlichung:** Jeder Push auf `main` baut das Spiel über GitHub Actions (`.github/workflows/pages.yml`) und stellt `dist/` auf GitHub Pages. Versionsnummer in `package.json` (erscheint im Startbildschirm, in „Über das Spiel“ und im Service Worker).
+
+
+Rundenbasiertes Strategiespiel im Stil von Civilization 1, gebaut fürs Smartphone im Hochformat.
+
+## Befehle
+
+```bash
+npm install        # einmalig
+npm run dev        # Entwicklungsserver mit Live-Neuladen (http://localhost:5173)
+npm test           # automatische Tests der Spielregeln und der Architektur
+npm run build      # baut das Spiel zu einer einzigen Datei: dist/index.html
+```
+
+`dist/index.html` ist komplett eigenständig (Code und Styles eingebettet) und lässt sich direkt im Browser öffnen, als Artefakt veröffentlichen oder in eine App verpacken.
+
+## Aufbau
+
+```
+index.html            Seitengerüst, Styles, Startbildschirm
+src/
+  data.js             Reine Spieldaten: Gelände, Ressourcen, Einheiten, Gebäude, Wunder,
+                      Technologien, Politiken, Ideologien, Herrscher. Keine Abhängigkeiten.
+  state.js            Spielzustand G, Ereignis-Hooks, Zugriffsfunktionen (civ, unitAt, log …)
+  hex.js              Hex-Geometrie: Nachbarn, Abstände, Pixelumrechnung
+  map.js              Kartenerzeugung und Startplätze
+  save.js             Speichern, Laden, Migration alter Spielstände
+  ai.js               Computergegner: Siedeln, Armeen, Diplomatie, Handel
+  rules/
+    economy.js        Städte, Erträge, Zufriedenheit, Bauen, Kulturgrenzen
+    tech.js           Forschung, Sozialpolitiken, Ideologien
+    units.js          Bewegung, Schiffe, Kampf, Eroberung, Arbeiter, Sicht
+    diplomacy.js      Kontakt, Krieg und Frieden, Handel, Haltung der Reiche
+    events.js         Ereigniskarten, Ruinen, Initiativen der KI-Herrscher, Siegwege
+    turn.js           Spielstart, Rundenablauf, Spielende
+  render/
+    canvas.js         Zeichnen der Karte
+    effects.js        Kampf-Animationen
+    leader.js         Pixelbilder der Herrscher
+    leaderPics.js     Gemalte Herrscherbilder je Volk und Stimmung (Dateien in src/assets/leaders)
+    unitIcons.js      Einheitensymbole: Silhouetten als SVG-Pfade (aus Vorlagen vektorisiert)
+  audio.js            Synthetische Klänge (WebAudio, keine Audiodateien)
+  ui/
+    uistate.js        Zustand der Oberfläche (Auswahl, offene Fenster)
+    hud.js            Statusleiste, Bottom-Sheets, render()
+    modals.js         Fenster: Technik, Politik, Legende, Menü, Spielende
+    audience.js       Diplomatie-Bildschirm und Audienzen
+    tutorial.js       Tutorial-Tipps
+    input.js          Tippen, Wischen, Zoomen, Rundenende
+  main.js             Einstiegspunkt: verdrahtet Knöpfe und Ereignisse
+tests/
+  rules.test.js       Regeln: Spielstart, Städte, Kampf, Forschung, Bauen, Diplomatie, Speichern
+  architecture.test.js  prüft die Schichtung (siehe unten)
+  peoples.test.js     Völker, Spezialeinheiten und Fähigkeiten
+  events.test.js      Ereignisse, Ruinen, Herrscher-Initiativen, Siegwege
+```
+
+## Architekturregel
+
+Die Spiellogik (`data`, `state`, `hex`, `map`, `save`, `ai`, `rules/*`) importiert **nie** etwas aus `ui/`, `render/`, `audio.js`, `util.js` oder `main.js`. Dadurch läuft sie ohne Browser, ist testbar und könnte später auf einem Server laufen (z. B. für Mehrspieler).
+
+Muss die Logik der Oberfläche etwas mitteilen (Einheit entfernt, Kampf, Ton, Stadt erobert, Spielende), ruft sie einen Hook aus `state.js` auf, z. B. `hooks.anim(...)` oder `hooks.gameOver(...)`. Die Oberfläche belegt diese Hooks in `main.js`. `tests/architecture.test.js` schlägt fehl, sobald jemand die Regel bricht.
+
+Veränderliche Modul-Variablen (z. B. `G`, `sel`) werden außerhalb ihres Moduls über Setter geändert (`setG(...)`, `setSel(...)`), weil ES-Module importierte Variablen nicht direkt überschreiben dürfen.
+
+## Inhalte erweitern
+
+- **Neue Einheit, neues Gebäude, neues Wunder:** Eintrag in `UN` bzw. `BU` in `src/data.js` (Kosten, Technologie, Effekt). Effekte, die mehr als Zahlen sind, kommen in `rules/economy.js` (`cityY`, `happy`, `itemMul`).
+- **Neue Technologie:** Zeile in `TE` (`[id, Name, Epoche, Voraussetzungen]`); `'a|b'` bedeutet „a oder b“.
+- **Balancing:** fast alle Zahlen stehen in `data.js` (`UN`, `BU`, `DIFF`, `SPEED`) oder als Formeln in `rules/economy.js` (`foodNeed`, `techCost`, `polCost`).
+
+Nach jeder Änderung: `npm test`.
+
+## Als App für iOS und Android
+
+Das Projekt ist mit [Capacitor](https://capacitorjs.com) 9 eingerichtet. Die Ordner `android/` und `ios/` sind fertige native Projekte. Capacitor braucht **Node.js 24 oder neuer**.
+
+```bash
+npm install
+npm run app:sync       # Spiel bauen und in die nativen Projekte kopieren
+npm run app:android    # öffnet Android Studio: dort auf dem Handy oder Emulator starten, APK/AAB bauen
+npm run app:ios        # öffnet Xcode (nur auf dem Mac)
+```
+
+- **App-ID:** `de.epochen.spiel`. Ändern in `capacitor.config.ts`, bevor die App im Store angelegt wird.
+- **App-Symbol und Startbild:** Die Quellen liegen in `assets/` (`icon.svg`, `icon-only.png`, `icon-foreground.png`, `icon-background.png`, `splash.png`). `npm run app:icons` erzeugt daraus alle Größen für Android und iOS.
+- **Speichern in der App:** Der Spielstand wird über `@capacitor/filesystem` als Datei abgelegt und über das Teilen-Menü des Handys gesichert (`@capacitor/share`). Im Browser bleibt es beim Download.
+- **Schriften:** Rubik und Pixelify Sans sind lokal eingebettet (`@fontsource`, SIL Open Font License). Das Spiel lädt nichts aus dem Netz.
+
+Vor einer Store-Veröffentlichung noch offen:
+
+- Signierschlüssel für Android anlegen und App-Store-Konto für iOS.
+- Datenschutzerklärung (das Spiel sammelt keine Daten, die Erklärung ist trotzdem Pflicht).
+- Store-Texte und Screenshots.
+
+## Nächste technische Schritte
+
+- Nach und nach auf TypeScript umstellen (Modul für Modul, beginnend mit `data.js` und `state.js`).
+- Weitere Regeltests für KI-Entscheidungen und Kampfboni.
+- Die lange Knopf-Verteilung in `main.js` in ein eigenes `ui/actions.js` auslagern.
+
+## Völker
+
+`PEOPLES` in `src/data.js` holds nine early cultures: Sumerer, Ägypter, Akkader, Indus, Minoer, Shang, Olmeken, Hethiter and Caral. Each entry has:
+- the realm name and colors,
+- the city list,
+- a leader portrait (`L`),
+- the ability (`fx`, merged with the policies in `fx()`),
+- the starting techs (`start`),
+- one unique unit or building (`uq`).
+
+Unique items in `UN` and `BU` use two fields:
+- `only`: the people that can build the item.
+- `repl`: the base item it replaces.
+
+These helpers in `rules/economy.js` handle the replacement and blocking:
+- `replOf(c,k)` returns the civ's version of a base item.
+- `notForCiv(c,k)` blocks items that belong to other peoples, and base items that the civ has a replacement for.
+- `people(c)` returns the civ's people entry.
+
+A finished replacement building also sets the flag of its base building, so the base effects still apply.
+
+Other notes:
+- The player picks a people on the start screen. The AIs get random peoples from the rest.
+- Old saves without `people` keep the legacy leaders from `LEAD`, through `leadOf()` in `render/leader.js`.
+- `tests/peoples.test.js` tests the abilities.
+
+## Karten
+
+Auf dem Startbildschirm wählt man Größe und Typ der Karte. Beides wird in `G.map` gespeichert.
+
+- **Größen** (`MAPSIZE` in `map.js`): Klein 14 × 20, Mittel 18 × 24, Groß 24 × 32.
+- **Typen** (`MAPTYPE` in `map.js`):
+  - Kontinente: zwei Landmassen, ein Meeresgürtel quer durch die Mitte.
+  - Inseln: Erhebung um verstreute Inselkerne.
+  - Pangäa: ein großer Kontinent.
+- **Startplätze** liegen auf allen Landmassen ab 10 Feldern.
+- **Flüsse** entspringen in Hügeln oder Bergen und fließen bergab ins Meer. Das Feldattribut `rv` zeigt auf das nächste Flussfeld. Flussfelder bringen +1 Gold.
+- **Darstellung:** Jedes Feld bekommt eine leichte Farb- und Formvariation (`th()` in `render/canvas.js`). Dazu kommen ein Sandsaum an Küsten und helleres Flachwasser.
+
+## Musik
+
+Die Stücke liegen in `public/music/` und werden **nicht** in die Einzeldatei eingebettet: Vite kopiert sie nach `dist/music/`, das Artefakt wird mit `index.html` plus `music/*.mp3` veröffentlicht, Capacitor nimmt `dist/` ganz mit. Format MP3, 96 kbit/s.
+
+| Datei | Einsatz |
+|---|---|
+| `title.mp3` | Hauptmenü, in Schleife |
+| `<zeitalter>-a.mp3` | im Spiel, friedlich |
+| `<zeitalter>-b.mp3` | im Spiel, angespannt – im Krieg zu 75 % gewählt, sonst zu 30 % |
+
+Zuordnung in `TRACKS` (`audio.js`), Schlüssel = Zeitalter 0–4. Fehlt ein Zeitalter, spielt das nächstfrühere. Zwischen zwei Stücken liegt eine Pause von 15–40 Sekunden. `musicMode('title'|'game')` folgt dem Startbildschirm, `musicUnlock()` nach der ersten Berührung, `setMusicVol(0–1)` über den Regler im Menü (0 = aus, gespeichert unter `epochen-music`). Der 🔊-Knopf im Startbildschirm schaltet nur die Musik.
+
+## Web-App (PWA)
+
+- `public/manifest.webmanifest`, `public/icons/` – Name, Symbole, Hochformat, eigenständiges Fenster.
+- `src/sw.js` – Service Worker; `vite.config.js` setzt die Versionsnummer ein und legt ihn als `dist/sw.js` ab. Spiel und Symbole werden vorab gespeichert, `index.html` zuerst aus dem Netz geholt (Updates), Musik beim ersten Abspielen gespeichert (auch Teilanfragen/Range für Audio).
+- `src/ui/pwa.js` – Registrierung, Update-Leiste, Installationsknopf (`beforeinstallprompt`), iPhone-Hinweis, `navigator.storage.persist()`. Läuft nicht im Artefakt-Rahmen und nicht in der Capacitor-App.
+- `src/ui/backup.js` – Sicherungsordner über die File System Access API; Ordner-Handle in IndexedDB. Nach einem Neustart muss der Browser den Zugriff evtl. neu bestätigen („Zugriff erneuern“).
+
+## Spielstände
+
+- **Automatisch:** Nach jeder Runde wird der Stand unter `KEY` im localStorage abgelegt (Knopf „Fortsetzen“).
+- **Gespeicherte Spiele:** Menü → „Spiel speichern“ legt einen festen Spielstand an (höchstens `MAXSLOTS` = 20). „Spiel laden“ (Menü oder Startbildschirm) zeigt die Liste mit Volk, Runde und Datum. Im Browser liegen die Stände im localStorage (`epochen-slots`, `epochen-slot-<id>`), in der App als Dateien im App-Speicher (`saves/` über `@capacitor/filesystem`). Funktionen: `listSlots`, `saveSlot`, `loadSlot`, `deleteSlot` in `save.js`.
+- **Datei:** Export und Import als .json gibt es weiter, eingeklappt unter „Spielstand als Datei“ – zum Sichern oder Übertragen auf ein anderes Gerät.
+
+## Stapel
+
+Bis zu `STACK` = 5 Einheiten desselben Reiches dürfen auf einem Feld stehen. Eingeschiffte Einheiten zählen nicht mit.
+
+- `room(i, cid)` in `state.js` prüft, ob ein Feld noch Platz hat.
+- `unitsAt(i)` liefert alle Einheiten auf einem Feld.
+- Bei einem Angriff verteidigt die stärkste Einheit (`defender(i)` in `rules/units.js`), und nur sie fällt. Stehen auf dem Feld nur zivile Einheiten, werden alle vernichtet.
+
+## Ereignisse, Ruinen und Herrscher
+
+Alles in `rules/events.js`. Die Logik legt Angebote in `G.offers` ab; die Oberfläche (`ui/audience.js`) zeigt sie nacheinander an und ruft `resolveOffer(o, k)` mit der gewählten Option auf.
+
+- **Ereigniskarten** (`EV`): Alle paar Runden (`rollEvent`) bekommt der Spieler ein Ereignis mit 2–3 Optionen. `ok(c)` prüft, ob es gerade passt, und liefert den Kontext (z. B. Stadt, Goldbetrag). Goldbeträge wachsen mit der Zahl der Technologien (`eg`). Zeitlich begrenzte Zufriedenheit steht in `c.hm`.
+- **Ruinen** (`T.ruin`): `placeRuins` verteilt sie beim Spielstart, `enterRuin` gibt beim Betreten Gold, Technologie, eine Einheit, eine Karte, einen Einwohner, Kultur oder einen Hinterhalt. KI-Späher steuern Ruinen in der Nähe an, „Automatisch erkunden“ auch.
+- **Initiativen der Herrscher** (`aiInitiative`): Forderung, Bündnisbitte, Handelsangebot, Geschenk, Grenzwarnung (mit Versprechen, das gebrochen werden kann). Gewichte je Volk in `INI_W`. Zeitlich begrenzte Haltungsänderungen stehen in `c.am` und fließen in `attitude()` ein.
+- **Eigenarten**: Jeder Herrscher bewertet etwas Besonderes (`pers` in `PEOPLES`, Wirkung in `attitude()`), z. B. Sumer bewundert Forschung, Ägypten Weltwunder, Caral verabscheut jeden Krieg.
+
+## Siegwege
+
+`victoryCheck()` läuft jede Runde nach der Wirtschaft:
+
+| Sieg | Bedingung |
+|---|---|
+| Herrschaft | ein Reich hält alle ursprünglichen Hauptstädte (ab 4 Reichen: alle bis auf eine) – oder alle Rivalen sind besiegt |
+| Kultur | gesammelte Kultur `c.cultT` ≥ `VIC.cult` × Tempofaktor (Normal: 4800) |
+| Weltwunder | `VIC.wonders` = 7 Weltwunder im eigenen Besitz |
+| Wissenschaft | Raumschiff gebaut |
+| Punkte | nach dem Rundenlimit |
+
+`G.over` enthält `{ win, msg, how, cid }`. Balancetest Dezember 2026 (120 KI-Partien, Normal): Raumschiff 55 %, Kultur 23 %, Weltwunder 22 %. Herrschaft schafft die KI selten; sie ist vor allem ein Weg für Spieler, die erobern.
+
+## Grafik-Werkzeuge
+
+- `python3 tools/addleader.py <volk> neutral.png freundlich.png feindlich.png`: fügt die drei Herrscherbilder eines Volkes hinzu. Sie werden auf 720 × 405 verkleinert, als WebP gespeichert und in `src/render/leaderPics.js` eingetragen.
+- `python3 tools/tracesheet.py bild.png name1,name2,-,...`: wandelt eine Übersicht mit Einheitensymbolen (weiße Figur auf blauem Kreis) in Vektorpfade um. Ein `-` überspringt eine Figur.
+- `python3 tools/trace1.py bild.png name`: dasselbe für eine einzelne Figur.
+
+Die Ergebnisse der beiden Trace-Werkzeuge landen in `vec/`. Danach `src/render/unitIcons.js` neu erzeugen.
