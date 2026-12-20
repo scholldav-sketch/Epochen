@@ -193,3 +193,28 @@ describe('Siegwege', () => {
     expect(G.offers.length).toBe(0);
   });
 });
+
+describe('Einstellungen', () => {
+  it('ohne Ruinen werden keine verteilt, viele ergeben mehr als normal', () => {
+    createGame(3, 1, 1, 'sumer', null, { ru: 0 });
+    expect(G.tiles.filter((t) => t.ruin).length).toBe(0);
+    let n2 = 0,
+      n3 = 0;
+    for (let k = 0; k < 4; k++) {
+      createGame(3, 1, 1, 'sumer', null, { ru: 2 });
+      n2 += G.tiles.filter((t) => t.ruin).length;
+      createGame(3, 1, 1, 'sumer', null, { ru: 3 });
+      n3 += G.tiles.filter((t) => t.ruin).length;
+    }
+    expect(n3).toBeGreaterThan(n2);
+  });
+  it('Zufallsereignisse aus: keine Ereignisse', () => {
+    createGame(3, 1, 1, 'sumer', null, { ev: 0 });
+    G.offers = [];
+    for (let t = 0; t < 60 && !G.over; t++) {
+      runTurn();
+      expect((G.offers || []).some((o) => o.type === 'event')).toBe(false);
+      G.offers = [];
+    }
+  });
+});

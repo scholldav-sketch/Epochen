@@ -1,5 +1,5 @@
 // Speichern, Laden, Migration alter Spielstände.
-import { PEOPLES } from './data.js';
+import { PEOPLES, UN } from './data.js';
 import { G } from './state.js';
 
 export const KEY = 'epochen-proto-1';
@@ -88,6 +88,8 @@ export function migrate(g) {
         if (a < b) g.dip[a + '-' + b] = { met: true, war: true, since: 0, until: 0, decl: {} };
   }
   g.deals = g.deals || [];
+  // Schiffe können sich nicht befestigen (ältere Spielstände bereinigen)
+  for (const u of g.units) if (UN[u.type] && UN[u.type].naval) u.fort = false;
   g.offers = g.offers || [];
   g.wonders = g.wonders || {};
   g.speed = g.speed ?? 0;

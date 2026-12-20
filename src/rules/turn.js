@@ -28,6 +28,8 @@ export function createGame(n, d, sp, pk, op, mo) {
       W: MS.W,
       H: MS.H,
       map: { size: mo.size ?? 1, type: mo.type || 'cont' },
+      // Zufallsereignisse und Ruinen: 0 = aus/keine, 1 = selten/wenige, 2 = normal, 3 = häufig/viele
+      opt: { ev: mo.ev ?? 2, ru: mo.ru ?? 2 },
       turn: 1,
       tiles: [],
       civs: [],

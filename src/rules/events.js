@@ -505,9 +505,13 @@ function ctxNames(x) {
   return x;
 }
 // Ein Ereignis für den Spieler auslösen (alle paar Runden)
+// Abstand zwischen Ereignissen je nach Einstellung (selten / normal / häufig)
+const EVF = [0, 1.8, 1, 0.55];
 export function rollEvent(c) {
+  const lv = G.opt ? G.opt.ev : 2;
+  if (!lv) return;
   if (G.turn < dur(10)) return;
-  if (G.nextEv == null) G.nextEv = G.turn + dur(4 + rnd() * 6);
+  if (G.nextEv == null) G.nextEv = G.turn + dur((4 + rnd() * 6) * EVF[lv]);
   if (G.turn < G.nextEv) return;
   G.evN = G.evN || {};
   const cand = [];
@@ -526,14 +530,16 @@ export function rollEvent(c) {
     }
   G.evN[sel[0]] = (G.evN[sel[0]] || 0) + 1;
   G.lastEv = sel[0];
-  G.nextEv = G.turn + dur(7 + rnd() * 5);
+  G.nextEv = G.turn + dur((7 + rnd() * 5) * EVF[lv]);
   offer({ type: 'event', from: c.id, id: sel[0], x: ctxNames(sel[1]) });
 }
 
 // ---------- Ruinen ----------
+// Anzahl der Ruinen je nach Einstellung (keine / wenige / normal / viele)
+const RUF = [0, 0.5, 1, 1.8];
 export function placeRuins(starts) {
   const land = G.tiles.map((T, i) => i).filter((i) => !['water', 'mount'].includes(G.tiles[i].t));
-  const want = Math.round(land.length / 26),
+  const want = Math.round((land.length / 26) * RUF[G.opt ? G.opt.ru : 2]),
     put = [];
   for (const i of land.sort(() => rnd() - 0.5)) {
     if (put.length >= want) break;

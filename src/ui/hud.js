@@ -158,7 +158,7 @@ export function renderSheet() {
         `<button class="btn" data-act="road" ${T.road || ct || u.mp <= 0 ? 'disabled' : ''}>${T.road || ct ? 'Straße vorhanden' : 'Straße bauen (' + roadTurns(u.i, u.civ) + ' R)'}</button>`,
       );
     }
-    if (d.s > 0)
+    if (d.s > 0 && !d.naval)
       acts.push(`<button class="btn" data-act="fort">${u.fort ? 'Befestigt' : 'Befestigen'}</button>`);
     const up = d.s > 0 ? canUp(u) : null;
     if (up)

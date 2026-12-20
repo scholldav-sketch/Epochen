@@ -239,8 +239,10 @@ $('#oppP').addEventListener('focusin', (e) => {
 showPick();
 setSpeed(1);
 // Kartenoptionen
-const mapOpt = { size: 1, type: 'cont' };
+const mapOpt = { size: 1, type: 'cont', ev: 2, ru: 2 };
 function showMapOpt() {
+  [...$('#evopt').children].forEach((x) => x.classList.toggle('on', +x.dataset.n === mapOpt.ev));
+  [...$('#ruopt').children].forEach((x) => x.classList.toggle('on', +x.dataset.n === mapOpt.ru));
   [...$('#msize').children].forEach((x) => x.classList.toggle('on', +x.dataset.n === mapOpt.size));
   [...$('#mtype').children].forEach((x) => x.classList.toggle('on', x.dataset.n === mapOpt.type));
 }
@@ -254,6 +256,15 @@ $('#mtype').addEventListener('click', (e) => {
   if (b) mapOpt.type = b.dataset.n;
   showMapOpt();
 });
+for (const [id, k] of [
+  ['#evopt', 'ev'],
+  ['#ruopt', 'ru'],
+])
+  $(id).addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b) mapOpt[k] = +b.dataset.n;
+    showMapOpt();
+  });
 showMapOpt();
 $('#speed').addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -692,6 +703,7 @@ document.addEventListener('click', (e) => {
       }
       break;
     case 'fort':
+      if (sel && UN[sel.type].naval) break;
       if (sel) {
         sel.fort = !sel.fort;
         sel.goto = null;

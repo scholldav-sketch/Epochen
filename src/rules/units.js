@@ -237,7 +237,7 @@ export function uStr(u, def, oppGp) {
   let s = UN[u.type].s * (1 + (e.combat || 0) / 100);
   if (def) {
     let b = TER[G.tiles[u.i].t].def || 0;
-    if (u.fort) b += 0.25;
+    if (u.fort && !UN[u.type].naval) b += 0.25;
     const ct = cityAt(u.i);
     if (ct) b += 0.5 + (ct.blds.walls ? 0.5 : 0);
     s *= 1 + b;
