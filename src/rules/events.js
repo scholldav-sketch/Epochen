@@ -621,6 +621,7 @@ export function enterRuin(u, i) {
   }
   if (c.id === 0) {
     G.tutRuin = 1;
+    G.ruinN = (G.ruinN || 0) + 1;
     offer({ type: 'ruin', from: 0, k, t, d });
     log(0, `Ruine erkundet: ${d}`);
   }

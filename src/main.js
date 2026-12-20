@@ -1,5 +1,6 @@
 // Schriften lokal eingebettet (SIL Open Font License), damit das Spiel offline vollständig funktioniert
 import { initPwa, installApp } from './ui/pwa.js';
+import { achCheck } from './ui/achieve.js';
 import { backupGame, initFolder } from './ui/backup.js';
 import '@fontsource/rubik/latin-400.css';
 import '@fontsource/rubik/latin-500.css';
@@ -57,7 +58,18 @@ import { G, P, SM, citiesOf, cityAt, civ, hooks, log, notes, room, unitAt, units
 import { audience, dipModal, eventResult, nextOffer } from './ui/audience.js';
 import { resolveOffer } from './rules/events.js';
 import { mainState, nextUnits, render, select, showNotes, toast, topbar } from './ui/hud.js';
-import { alertStart, endTurn, newGame, pend, setDiff, setSpeed, tap, zoomAt } from './ui/input.js';
+import {
+  alertStart,
+  endTurn,
+  newGame,
+  pend,
+  setDiff,
+  setSpeed,
+  skipStop,
+  skipTurns,
+  tap,
+  zoomAt,
+} from './ui/input.js';
 import {
   closeModal,
   exportSave,
@@ -65,6 +77,7 @@ import {
   legendModal,
   victoryModal,
   aboutModal,
+  achModal,
   backupModal,
   folderForget,
   folderLoad,
@@ -399,7 +412,23 @@ document.addEventListener('click', (e) => {
       closeModal();
       $('#start').hidden = false;
       break;
+    case 'achs':
+      achModal();
+      break;
+    case 'autow':
+      G.autoW = G.autoW === false;
+      for (const u of G.units) if (u.civ === 0 && u.type === 'worker' && !u.work && G.autoW) u.auto = true;
+      save();
+      menuModal();
+      break;
+    case 'skipstop':
+      skipStop();
+      break;
     case 'main': {
+      if (longFired) {
+        longFired = false;
+        break;
+      }
       const [, k] = mainState();
       if (k === 'tech') techModal();
       else if (k === 'next') {
@@ -825,7 +854,8 @@ document.addEventListener('click', (e) => {
         render();
         showNotes();
         if (!G.civs.some((x) => x.ai && x.alive))
-          finishGame(true, 'Alle Rivalen sind besiegt. Eroberungssieg!');
+          finishGame(true, 'Alle Rivalen sind besiegt. Eroberungssieg!', 'herrschaft', 0);
+        achCheck();
       }
       break;
     }
@@ -850,13 +880,34 @@ document.addEventListener('click', (e) => {
         showNotes();
         const dead = G.civs.filter((x) => x.ai && !x.alive).length;
         if (!G.civs.some((x) => x.ai && x.alive))
-          finishGame(true, 'Alle Rivalen sind besiegt. Eroberungssieg!');
+          finishGame(true, 'Alle Rivalen sind besiegt. Eroberungssieg!', 'herrschaft', 0);
+        achCheck();
       }
       break;
     case 'build': {
       const ct = G.cities.find((x) => x.id === sheet.id);
       if (ct) {
         ct.build = arg;
+        if (ct.q) ct.q = ct.q.filter((b) => b !== arg || UN[b]);
+        render();
+      }
+      break;
+    }
+    case 'qadd': {
+      // Auftrag vormerken; ist gerade nichts im Bau, wird er sofort begonnen
+      const ct = G.cities.find((x) => x.id === sheet.id);
+      if (ct) {
+        if (!ct.build) ct.build = arg;
+        else (ct.q = ct.q || []).push(arg);
+        hooks.snd('click');
+        render();
+      }
+      break;
+    }
+    case 'qdel': {
+      const ct = G.cities.find((x) => x.id === sheet.id);
+      if (ct && ct.q) {
+        ct.q.splice(+arg, 1);
         render();
       }
       break;
@@ -962,3 +1013,19 @@ initFolder();
 setOnSaved((gid, meta, data) =>
   backupGame(gid, meta, data, () => toast('Sicherungsordner: Zugriff erneuern unter Menü → Sicherung.')),
 );
+// Langer Druck auf „Runde beenden“: Runden durchspielen, bis etwas passiert
+let longFired = false,
+  longT = null;
+$('#main').addEventListener('pointerdown', () => {
+  longFired = false;
+  if (!G || mainState()[1] !== 'end') return;
+  clearTimeout(longT);
+  longT = setTimeout(() => {
+    longFired = true;
+    if (navigator.vibrate) navigator.vibrate(20);
+    skipTurns();
+  }, 550);
+});
+for (const ev of ['pointerup', 'pointerleave', 'pointercancel'])
+  $('#main').addEventListener(ev, () => clearTimeout(longT));
+$('#main').addEventListener('contextmenu', (e) => e.preventDefault());

@@ -199,6 +199,7 @@
       <div id="mapwrap">
         <canvas id="map"></canvas>
         <div id="toast"></div>
+        <button id="skipBar" hidden data-act="skipstop">Runden laufen …</button>
         <button id="updBar" hidden>Neue Version verfügbar – tippen zum Aktualisieren</button>
         <div id="tip" hidden role="status"></div>
         <div id="zoom">
@@ -1003,6 +1004,101 @@
         color: var(--acc);
         padding: 6px 0;
       }
+      .optw {
+        position: relative;
+        display: grid;
+      }
+      .optw .opt {
+        min-width: 0;
+        padding-right: 46px;
+      }
+      .qadd {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--pan2);
+        color: var(--acc);
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .queue {
+        margin: 8px 0 4px;
+      }
+      .queue > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .qitem {
+        min-height: 40px;
+        padding: 4px 10px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--pan2);
+        color: var(--ink);
+        font: inherit;
+        font-size: 14px;
+      }
+      .qitem span {
+        color: var(--mute);
+        margin-left: 4px;
+      }
+      #skipBar {
+        position: fixed;
+        left: 50%;
+        top: calc(70px + env(safe-area-inset-top));
+        transform: translateX(-50%);
+        z-index: 35;
+        padding: 12px 18px;
+        border-radius: 14px;
+        border: 0;
+        background: var(--acc);
+        color: #10242a;
+        font-weight: 700;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      }
+      #skipBar[hidden] {
+        display: none;
+      }
+      .achs {
+        display: grid;
+        gap: 6px;
+        margin: 8px 0;
+      }
+      .ach {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 8px 10px;
+        border-radius: 12px;
+        background: var(--pan2);
+        opacity: 0.55;
+      }
+      .ach.on {
+        opacity: 1;
+        outline: 1px solid #a88a2a;
+      }
+      .ach .ai {
+        font-size: 26px;
+        width: 34px;
+        text-align: center;
+        filter: grayscale(1);
+      }
+      .ach.on .ai {
+        filter: none;
+      }
+      .ach b {
+        display: block;
+      }
+      .ach small {
+        color: var(--mute);
+      }
       .musrow {
         display: flex;
         align-items: center;
@@ -1421,6 +1517,9 @@
         <div class="acts">
           <button class="btn pri" data-act="new" style="flex: 1">Neues Spiel</button
           ><button class="btn" data-act="slots" style="flex: 1">Spiel laden</button>
+        </div>
+        <div class="acts">
+          <button class="btn" data-act="achs" style="flex: 1">🏆 Erfolge</button>
         </div>
         <div class="acts">
           <button class="btn" data-act="install" id="installBtn" hidden style="flex: 1">

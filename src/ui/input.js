@@ -3,13 +3,15 @@ import { snd } from '../audio.js';
 import { UN } from '../data.js';
 import { dist, pick } from '../hex.js';
 import { center, clampView, cv, draw, fitView, view } from '../render/canvas.js';
-import { meetCheck } from '../rules/diplomacy.js';
+import { atWar, meetCheck } from '../rules/diplomacy.js';
+import { polAvail } from '../rules/tech.js';
 import { createGame, runTurn } from '../rules/turn.js';
 import { hostileAt, moveUnit, passable, path, visible } from '../rules/units.js';
 import { save } from '../save.js';
-import { G, cityAt, hooks, notes, unitAt, unitsAt } from '../state.js';
+import { G, P, cityAt, hooks, notes, unitAt, unitsAt } from '../state.js';
 import { nextOffer } from './audience.js';
-import { nextUnits, render, select, showNotes, toast } from './hud.js';
+import { achCheck } from './achieve.js';
+import { mainState, nextUnits, render, select, showNotes, toast } from './hud.js';
 import {
   assignDiff,
   assignSpeed,
@@ -49,6 +51,7 @@ export function endTurn() {
   setSheet({ k: 'none' });
   setUndo([]);
   runTurn();
+  achCheck();
   save();
   if (G.over) {
     render();
@@ -63,6 +66,65 @@ export function endTurn() {
     render();
   }
   nextOffer();
+}
+// ---------- Runden durchspielen, bis etwas passiert (langer Druck auf „Runde beenden“) ----------
+let skipping = false;
+const IMPORTANT =
+  /fertig|errichtet|Weltwunder|Krieg|erobert|verloren|Aufruhr|Rebell|gegründet|Achtung|Ruine|Versprechen|wächst nicht|hungert/i;
+function enemyNear() {
+  const vis = visible(),
+    mine = [
+      ...G.cities.filter((c) => c.civ === 0).map((c) => c.i),
+      ...G.units.filter((u) => u.civ === 0).map((u) => u.i),
+    ];
+  return G.units.some((u) => {
+    if (u.civ === 0 || !vis[u.i] || !UN[u.type].s) return false;
+    const c = G.civs[u.civ];
+    if (!c.rebel && !atWar(0, u.civ)) return false;
+    return mine.some((j) => dist(j, u.i) <= 3);
+  });
+}
+function stopReason(log0) {
+  if (G.over) return 'Das Spiel ist zu Ende.';
+  if (!$('#modal').hidden) return '';
+  const k = mainState()[1];
+  if (k === 'tech') return 'Neue Forschung wählen.';
+  if (k === 'city') return 'Eine Stadt braucht einen Bauauftrag.';
+  if (k === 'next') return 'Einheiten warten auf Befehle.';
+  const fresh = [];
+  for (const e of G.log) {
+    if (e === log0) break;
+    fresh.push(e.m);
+  }
+  const hit = fresh.find((m) => IMPORTANT.test(m));
+  if (hit) return hit;
+  if (polAvail(P())) return 'Genug Kultur für eine neue Politik.';
+  if (enemyNear()) return 'Feindliche Einheiten in der Nähe!';
+  return null;
+}
+export function skipStop() {
+  skipping = false;
+}
+export async function skipTurns(max = 30) {
+  if (skipping || G.over || mainState()[1] !== 'end') return;
+  skipping = true;
+  const bar = $('#skipBar');
+  bar.hidden = false;
+  let n = 0,
+    why = null;
+  while (skipping && n < max) {
+    const log0 = G.log[0];
+    bar.textContent = `Runde ${G.turn + 1} läuft … (tippen zum Anhalten)`;
+    endTurn();
+    n++;
+    why = stopReason(log0);
+    if (why !== null) break;
+    await new Promise((r) => setTimeout(r, 380));
+  }
+  skipping = false;
+  bar.hidden = true;
+  if (why) toast(`${n} ${n === 1 ? 'Runde' : 'Runden'} gespielt · ${why}`);
+  else if (n >= max) toast(`${n} Runden gespielt.`);
 }
 export function mv(u, i) {
   setTimeout(() => {

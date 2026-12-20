@@ -166,6 +166,13 @@ Die Stücke liegen in `public/music/` und werden **nicht** in die Einzeldatei ei
 
 Zuordnung in `TRACKS` (`audio.js`), Schlüssel = Zeitalter 0–4. Fehlt ein Zeitalter, spielt das nächstfrühere. Zwischen zwei Stücken liegt eine Pause von 15–40 Sekunden. `musicMode('title'|'game')` folgt dem Startbildschirm, `musicUnlock()` nach der ersten Berührung, `setMusicVol(0–1)` über den Regler im Menü (0 = aus, gespeichert unter `epochen-music`). Der 🔊-Knopf im Startbildschirm schaltet nur die Musik.
 
+## Komfort und Erfolge
+
+- **Bauliste** (`ct.q`): In der Stadt setzt **＋** einen Auftrag auf die Liste; `nextQueued` nimmt nach jedem fertigen Gebäude (und nach einer Einheit, falls die Liste nicht leer ist) den nächsten gültigen Auftrag. Ohne Liste wird eine Einheit wie bisher wiederholt.
+- **Automatische Arbeiter**: `autoWork` (Ressourcen ausbauen, Straßen zwischen Städten) gab es schon; neue Arbeiter des Spielers starten jetzt automatisch (`mkUnit`), abschaltbar im Menü (`G.autoW`).
+- **Runden durchspielen** (`skipTurns` in `ui/input.js`): langer Druck (550 ms) auf „Runde beenden“. Stoppt bei Entscheidungen (Forschung, Bauauftrag, Einheiten, Fenster), wichtigen Meldungen, Politik verfügbar, Feinden in Reichweite 3 oder nach 30 Runden. Tippen auf die Leiste hält an.
+- **Erfolge** (`ui/achieve.js`): 18 Erfolge, gespeichert unter `epochen-erfolge` für alle Partien; geprüft nach jeder Runde (`achCheck`). Anzeige im Menü und auf dem Startbildschirm.
+
 ## Web-App (PWA)
 
 - `public/manifest.webmanifest`, `public/icons/` – Name, Symbole, Hochformat, eigenständiges Fenster.

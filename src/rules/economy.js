@@ -80,7 +80,8 @@ export function mkUnit(c, type, i) {
     mp: UN[type].mv + (UN[type].naval && G.cities ? shipBonus(c) : 0),
     fort: false,
     goto: null,
-    auto: false,
+    // Neue Arbeiter des Spielers bauen automatisch aus (abschaltbar im Menü)
+    auto: type === 'worker' && c === 0 && !!G.units && G.autoW !== false,
     skip: 0,
   };
 }
@@ -444,9 +445,18 @@ export function buyCost(ct) {
   const rem = Math.max(0, itemCost(k) - ct.prodP);
   return Math.round((rem * 2.2 + 10) * (1 - (fx(c).buyCost || 0) / 100));
 }
+// Bauliste: nächsten gültigen Auftrag nehmen (bereits Gebautes und Unmögliches überspringen)
+export function nextQueued(ct) {
+  while (ct.q && ct.q.length) {
+    const k = ct.q.shift();
+    if (k === 'wealth' || canBuild(ct, k)) return k;
+  }
+  return null;
+}
 export function produce(ct, c, e, m) {
   let k = ct.build;
   if (k && !UN[k] && !canBuild(ct, k)) k = ct.build = null;
+  if (!k && !c.ai && ct.q && ct.q.length) k = ct.build = nextQueued(ct);
   const y = cityY(ct, e);
   if (!k) {
     if (c.ai) k = ct.build = suggest(ct);
@@ -475,6 +485,7 @@ export function produce(ct, c, e, m) {
     if (c.id === 0) hooks.snd('built');
     if (c.id === 0) log(0, `${ct.name}: ${UN[k].n} fertig`);
     if (c.ai) ct.build = suggest(ct);
+    else if (ct.q && ct.q.length) ct.build = nextQueued(ct) || k;
   } else {
     ct.prodP -= cost;
     ct.blds[k] = 1;
@@ -507,8 +518,8 @@ export function produce(ct, c, e, m) {
     }
     if (c.ai) ct.build = suggest(ct);
     else {
-      ct.build = null;
-      log(0, `${ct.name}: Was soll als Nächstes gebaut werden?`);
+      ct.build = nextQueued(ct);
+      if (!ct.build) log(0, `${ct.name}: Was soll als Nächstes gebaut werden?`);
     }
   }
 }

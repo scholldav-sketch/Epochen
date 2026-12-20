@@ -279,8 +279,19 @@ export function renderSheet() {
 ${m.k ? `<p class="warn">${m.t} im Reich (${hv}): Wachstum ×${m.g}, Produktion ×${m.p}.</p>` : ''}
 <div class="seg" role="group" aria-label="Fokus">${Object.keys(FOC)
       .map((f) => `<button data-act="focus:${f}" class="${ct.focus === f ? 'on' : ''}">${FOCN[f]}</button>`)
-      .join('')}</div>${cur}
-<h4>Bauen</h4><div class="opts">${buildList(ct)
+      .join('')}</div>${cur}${
+      ct.q && ct.q.length
+        ? `<div class="queue"><small>Danach in der Bauliste:</small><div>${ct.q
+            .map(
+              (b, j) =>
+                `<button class="qitem" data-act="qdel:${j}" aria-label="${itemName(b)} aus der Bauliste entfernen">${j + 1}. ${itemName(b)} <span>×</span></button>`,
+            )
+            .join('')}</div></div>`
+        : ''
+    }
+<h4>Bauen</h4><p class="hint" style="margin:-4px 0 8px">Antippen baut sofort · <b>＋</b> setzt den Auftrag auf die Bauliste.</p><div class="opts">${buildList(
+      ct,
+    )
       .map((b) => {
         const cs = itemCost(b),
           t =
@@ -313,7 +324,8 @@ ${m.k ? `<p class="warn">${m.t} im Reich (${hv}): Wachstum ×${m.g}, Produktion 
                 .filter((x) => x.civ !== 0 && x.build === b && met(0, x.civ))
                 .map((x) => civ(x.civ).name)
             : [];
-        return `<button class="opt ${b === k ? 'on' : ''}" data-act="build:${b}" ${why ? 'disabled' : ''} style="${why ? 'opacity:.5' : ''}${BU[b] && BU[b].w ? ';border-color:#a88a2a' : ''}"><b>${UN[b] ? `<span class="bic">${isvg(b, 28)}</span>` : ''}${itemName(b)}${b === sg && b !== k ? '<em class="rec">Empfehlung</em>' : ''}</b><small>${BU[b] && BU[b].w ? 'Weltwunder · ' : ''}${why ? why + ' · ' : ''}${ds}${t && !why ? ' · ' + t : ''}${oth.length ? ' · im Bau bei ' + oth.join(', ') : ''}</small></button>`;
+        const inQ = (ct.q || []).includes(b) && !UN[b];
+        return `<div class="optw"><button class="opt ${b === k ? 'on' : ''}" data-act="build:${b}" ${why ? 'disabled' : ''} style="${why ? 'opacity:.5' : ''}${BU[b] && BU[b].w ? ';border-color:#a88a2a' : ''}"><b>${UN[b] ? `<span class="bic">${isvg(b, 28)}</span>` : ''}${itemName(b)}${b === sg && b !== k ? '<em class="rec">Empfehlung</em>' : ''}${inQ ? '<em class="rec">in der Bauliste</em>' : ''}</b><small>${BU[b] && BU[b].w ? 'Weltwunder · ' : ''}${why ? why + ' · ' : ''}${ds}${t && !why ? ' · ' + t : ''}${oth.length ? ' · im Bau bei ' + oth.join(', ') : ''}</small></button>${why || b === 'wealth' || inQ ? '' : `<button class="qadd" data-act="qadd:${b}" aria-label="${itemName(b)} zur Bauliste">＋</button>`}</div>`;
       })
       .join('')}</div>
 ${
