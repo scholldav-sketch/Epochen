@@ -1,6 +1,7 @@
 // Schriften lokal eingebettet (SIL Open Font License), damit das Spiel offline vollständig funktioniert
 import { initPwa, installApp } from './ui/pwa.js';
 import { achCheck } from './ui/achieve.js';
+import { privacyModal } from './ui/legal.js';
 import { backupGame, initFolder } from './ui/backup.js';
 import '@fontsource/rubik/latin-400.css';
 import '@fontsource/rubik/latin-500.css';
@@ -344,6 +345,7 @@ document.addEventListener('click', (e) => {
       'cont',
       'import',
       'achs',
+      'privacy',
       'musictog',
       'slots',
       'slotload',
@@ -427,6 +429,9 @@ document.addEventListener('click', (e) => {
       break;
     case 'wview':
       if (BU[arg] && BU[arg].w) wonderView(arg);
+      break;
+    case 'privacy':
+      privacyModal();
       break;
     case 'achs':
       achModal();

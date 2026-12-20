@@ -426,7 +426,7 @@ export function aboutModal() {
 <details><summary>Lizenztext Rubik</summary><pre>${esc(rubikLic)}</pre></details>
 <details><summary>Lizenztext Pixelify Sans</summary><pre>${esc(pixLic)}</pre></details>
 </div>
-<div class="acts"><button class="btn" data-act="mclose">Schließen</button></div>`,
+<div class="acts"><button class="btn" data-act="privacy">Datenschutz</button><button class="btn" data-act="mclose">Schließen</button></div>`,
   );
 }
 // Übersicht über die drei Siegarten mit aktuellem Fortschritt

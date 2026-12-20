@@ -1337,6 +1337,18 @@
     </div>
 
     <style>
+      .lnk {
+        background: none;
+        border: 0;
+        color: inherit;
+        font: inherit;
+        text-decoration: underline;
+        padding: 6px 2px;
+        cursor: pointer;
+      }
+      .legal a {
+        color: var(--acc);
+      }
       .ver {
         text-align: center;
         opacity: 0.55;
@@ -1583,7 +1595,9 @@
           📲 Als App aufs iPhone: in Safari auf <b>Teilen</b> tippen, dann <b>„Zum Home-Bildschirm“</b>.
         </p>
         <p class="hint" id="startMsg"></p>
-        <p class="ver" id="verTxt"></p>
+        <p class="ver">
+          <span id="verTxt"></span> · <button class="lnk" data-act="privacy">Datenschutz</button>
+        </p>
         <input type="file" id="fileIn" accept=".json,application/json" hidden />
       </div>
     </div>
