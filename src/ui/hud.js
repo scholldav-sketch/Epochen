@@ -1,4 +1,5 @@
 // Statusleiste, Bottom-Sheets, Rendern.
+import { WPIC } from '../render/wonderPics.js';
 import { validSite } from '../ai.js';
 import { BU, ERAS, FOC, FOCN, ICON, ICONF, IMP, RES, TD, TE, TER, UN } from '../data.js';
 import { dist, ringR } from '../hex.js';
@@ -325,7 +326,7 @@ ${m.k ? `<p class="warn">${m.t} im Reich (${hv}): Wachstum ×${m.g}, Produktion 
                 .map((x) => civ(x.civ).name)
             : [];
         const inQ = (ct.q || []).includes(b) && !UN[b];
-        return `<div class="optw"><button class="opt ${b === k ? 'on' : ''}" data-act="build:${b}" ${why ? 'disabled' : ''} style="${why ? 'opacity:.5' : ''}${BU[b] && BU[b].w ? ';border-color:#a88a2a' : ''}"><b>${UN[b] ? `<span class="bic">${isvg(b, 28)}</span>` : ''}${itemName(b)}${b === sg && b !== k ? '<em class="rec">Empfehlung</em>' : ''}${inQ ? '<em class="rec">in der Bauliste</em>' : ''}</b><small>${BU[b] && BU[b].w ? 'Weltwunder · ' : ''}${why ? why + ' · ' : ''}${ds}${t && !why ? ' · ' + t : ''}${oth.length ? ' · im Bau bei ' + oth.join(', ') : ''}</small></button>${why || b === 'wealth' || inQ ? '' : `<button class="qadd" data-act="qadd:${b}" aria-label="${itemName(b)} zur Bauliste">＋</button>`}</div>`;
+        return `<div class="optw"><button class="opt ${b === k ? 'on' : ''}" data-act="build:${b}" ${why ? 'disabled' : ''} style="${why ? 'opacity:.5' : ''}${BU[b] && BU[b].w ? ';border-color:#a88a2a' : ''}">${BU[b] && BU[b].w && WPIC[b] ? `<img class="wthumb" src="${WPIC[b]}" alt="">` : ''}<b>${UN[b] ? `<span class="bic">${isvg(b, 28)}</span>` : ''}${itemName(b)}${b === sg && b !== k ? '<em class="rec">Empfehlung</em>' : ''}${inQ ? '<em class="rec">in der Bauliste</em>' : ''}</b><small>${BU[b] && BU[b].w ? 'Weltwunder · ' : ''}${why ? why + ' · ' : ''}${ds}${t && !why ? ' · ' + t : ''}${oth.length ? ' · im Bau bei ' + oth.join(', ') : ''}</small></button>${why || b === 'wealth' || inQ ? '' : `<button class="qadd" data-act="qadd:${b}" aria-label="${itemName(b)} zur Bauliste">＋</button>`}</div>`;
       })
       .join('')}</div>
 ${

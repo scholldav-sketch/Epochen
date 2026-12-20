@@ -1,4 +1,5 @@
 // Fenster: Technik, Politik, Legende, Menü, Spielende.
+import { WPIC } from '../render/wonderPics.js';
 import { achCount, achHtml } from './achieve.js';
 import { MAPSIZE, MAPTYPE } from '../map.js';
 import pkg from '../../package.json';
@@ -86,6 +87,8 @@ ${res.length ? `<h4>Ressourcen im Gebiet</h4><div class="tags">${res.map((n) => 
   );
 }
 export function wImg(k, w) {
+  if (WPIC[k])
+    return `<img src="${WPIC[k]}" alt="${BU[k].n}" style="display:block;width:100%;max-width:${Math.max(w, 480)}px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin:0 auto">`;
   return `<svg viewBox="0 0 120 70" width="${w}" aria-hidden="true" style="border-radius:8px;display:block;margin:0 auto">${WIMG[k] || ''}</svg>`;
 }
 export function legendModal() {
@@ -452,7 +455,17 @@ export function victoryModal() {
 <div class="vic"><h3>🎭 Kultur</h3><p>Sammle im Lauf der Partie ${cg} Kulturpunkte. Monumente, Tempel, Weltwunder und Politiken helfen.</p>
 <p class="hint">${cultOf(p)} von ${cg} Kultur${rivalBest(cultOf)}</p>${bar(cultOf(p) / cg)}</div>
 <div class="vic"><h3>🏛️ Weltwunder</h3><p>Errichte ${VIC.wonders} der ${Object.values(BU).filter((b) => b.w).length} Weltwunder. Jedes gibt es nur einmal auf der Welt.</p>
-<p class="hint">${wondersOf(0)} von ${VIC.wonders} Weltwundern${rivalBest((c) => wondersOf(c.id))}</p>${bar(wondersOf(0) / VIC.wonders)}</div>
+<p class="hint">${wondersOf(0)} von ${VIC.wonders} Weltwundern${rivalBest((c) => wondersOf(c.id))}</p>${bar(wondersOf(0) / VIC.wonders)}<div class="wgal">${Object.keys(
+      BU,
+    )
+      .filter((k) => BU[k].w)
+      .map((k) => {
+        const ct = G.wonders && G.wonders[k] != null ? G.cities.find((x) => x.id === G.wonders[k]) : null,
+          mine = ct && ct.civ === 0 && ct.blds[k],
+          other = ct && !mine && ct.blds[k];
+        return `<figure class="${mine ? 'mine' : other ? 'other' : ''}">${WPIC[k] ? `<img src="${WPIC[k]}" alt="">` : ''}<figcaption>${BU[k].n}${mine ? ' ✓' : other ? (met(0, ct.civ) ? ' · ' + nm(civ(ct.civ)) : ' · vergeben') : ''}</figcaption></figure>`;
+      })
+      .join('')}</div></div>
 <div class="vic"><h3>🚀 Wissenschaft</h3><p>Erforsche die Raumfahrt und baue das Raumschiff (nur in einer Stadt mit Forschungslabor).</p>
 <p class="hint">${mine} von ${total} Technologien erforscht${p.techs.space ? ' · Raumfahrt bekannt' : ''}${ships.length ? ' · Raumschiff im Bau: ' + ships.map((ct) => (ct.civ === 0 ? ct.name + ' (du)' : nm(civ(ct.civ)))).join(', ') : ''}</p>${bar(mine / total)}</div>
 <div class="vic"><h3>🏆 Punkte</h3><p>Erreicht niemand einen anderen Sieg, endet das Spiel nach Runde ${limit}. Es gewinnt das Reich mit den meisten Punkten.</p>

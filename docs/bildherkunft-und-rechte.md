@@ -46,6 +46,7 @@ Die Bedingungen verbieten es, KI-generierte Inhalte als von Menschen erstellt au
 | `src/assets/leaders/<volk>_hostile.webp` | Herrscherporträts, feindliche Stimmung | 9 | wie oben |
 | `src/assets/leaders/random.webp` | Collage für „Zufall“ | 1 | aus den neun neutralen Porträts zusammengesetzt |
 | `src/assets/hero.webp` | Panorama des Startbildschirms | 1 | verkleinert, WebP |
+| `src/assets/wonders/<wunder>.webp` | Weltwunder: Pyramiden, Koloss, Hängende Gärten, Orakel, Leuchtturm, Große Bibliothek, Großer Dom, Sternwarte, Freiheitsstatue, Großer Staudamm, Apollo-Programm (erstellt 20.12.2026) | 11 | auf 720 × 405 px verkleinert, WebP |
 | `src/render/unitIcons.js` | Einheitensymbole (Silhouetten) | 20 | aus KI-generierten Vorlagen vektorisiert (potrace) und nachbearbeitet |
 
 Völker: Sumerer, Ägypter, Akkader, Indus-Kultur, Minoer, Shang, Olmeken, Hethiter, Caral.
