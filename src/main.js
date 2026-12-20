@@ -343,6 +343,7 @@ document.addEventListener('click', (e) => {
       'new',
       'cont',
       'import',
+      'achs',
       'musictog',
       'slots',
       'slotload',
