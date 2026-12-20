@@ -455,8 +455,8 @@ export function menuModal() {
   setModalKind('menu');
   openModal(
     'Menü',
-    `<p class="sub">Runde ${G.turn} · Punkte ${score(P())} · ${DIFF[G.diff ?? 1].n} · Tempo ${SPEED[G.speed ?? 0].n}. Jedes Spiel hat einen eigenen Spielstand und wird nach jeder Runde automatisch gespeichert. Unter „Spielstände“ wechselst du zwischen deinen Spielen.</p>
-<div class="acts"><button class="btn pri" data-act="slotsave">Jetzt speichern</button><button class="btn" data-act="slots">Spielstände</button><button class="btn" data-act="backup">Sicherung</button></div>
+    `<p class="sub">Runde ${G.turn} · Punkte ${score(P())} · ${DIFF[G.diff ?? 1].n} · Tempo ${SPEED[G.speed ?? 0].n}. Jedes Spiel hat einen eigenen Spielstand und wird nach jeder Runde automatisch gespeichert. Unter „Spiel laden“ wechselst du zwischen deinen Spielen.</p>
+<div class="acts"><button class="btn pri" data-act="slotsave">Jetzt speichern</button><button class="btn" data-act="slots">Spiel laden</button><button class="btn" data-act="backup">Sicherung</button></div>
 <h3>Reiche</h3><table class="hp">${G.civs
       .filter((c) => !c.rebel)
       .map(
@@ -567,7 +567,7 @@ export async function slotsModal(ask) {
       minute: '2-digit',
     });
   openModal(
-    'Spielstände',
+    'Spiel laden',
     `${
       list.length
         ? '<p class="sub">Jedes Spiel hat einen eigenen Spielstand, der nach jeder Runde gespeichert wird.</p>'
@@ -616,7 +616,7 @@ export function backupModal() {
             ? 'aktiv ✓'
             : '<span style="color:var(--acc)">Zugriff muss erneuert werden</span>'
         }</p>
-<p class="hint">Jedes Spiel hat dort eine eigene Datei (z. B. <b>epochen-sumerer-kubaba-….json</b>), die nach jeder Runde aktualisiert wird. Unter „Spielstände“ erscheinen die Dateien aus dem Ordner.</p>
+<p class="hint">Jedes Spiel hat dort eine eigene Datei (z. B. <b>epochen-sumerer-kubaba-….json</b>), die nach jeder Runde aktualisiert wird. Unter „Spiel laden“ erscheinen die Dateien aus dem Ordner.</p>
 <div class="acts">${fs.perm !== 'granted' ? '<button class="btn pri" data-act="folderrenew">Zugriff erneuern</button>' : ''}<button class="btn" data-act="folderpick">Anderen Ordner wählen</button><button class="btn" data-act="folderforget">Ordner nicht mehr nutzen</button></div>`
       : `<p class="sub">Wähle einen Ordner – danach legt das Spiel nach jeder Runde automatisch eine Sicherung dort ab, ohne Nachfrage.</p>${
           android
