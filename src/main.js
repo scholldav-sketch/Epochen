@@ -415,12 +415,6 @@ document.addEventListener('click', (e) => {
     case 'achs':
       achModal();
       break;
-    case 'autow':
-      G.autoW = G.autoW === false;
-      for (const u of G.units) if (u.civ === 0 && u.type === 'worker' && !u.work && G.autoW) u.auto = true;
-      save();
-      menuModal();
-      break;
     case 'skipstop':
       skipStop();
       break;

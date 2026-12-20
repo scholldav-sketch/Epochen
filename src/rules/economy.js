@@ -80,8 +80,7 @@ export function mkUnit(c, type, i) {
     mp: UN[type].mv + (UN[type].naval && G.cities ? shipBonus(c) : 0),
     fort: false,
     goto: null,
-    // Neue Arbeiter des Spielers bauen automatisch aus (abschaltbar im Menü)
-    auto: type === 'worker' && c === 0 && !!G.units && G.autoW !== false,
+    auto: false,
     skip: 0,
   };
 }

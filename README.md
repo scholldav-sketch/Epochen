@@ -169,7 +169,7 @@ Zuordnung in `TRACKS` (`audio.js`), Schlüssel = Zeitalter 0–4. Fehlt ein Zeit
 ## Komfort und Erfolge
 
 - **Bauliste** (`ct.q`): In der Stadt setzt **＋** einen Auftrag auf die Liste; `nextQueued` nimmt nach jedem fertigen Gebäude (und nach einer Einheit, falls die Liste nicht leer ist) den nächsten gültigen Auftrag. Ohne Liste wird eine Einheit wie bisher wiederholt.
-- **Automatische Arbeiter**: `autoWork` (Ressourcen ausbauen, Straßen zwischen Städten) gab es schon; neue Arbeiter des Spielers starten jetzt automatisch (`mkUnit`), abschaltbar im Menü (`G.autoW`).
+- **Automatische Arbeiter**: `autoWork` (Ressourcen ausbauen, Straßen zwischen Städten), pro Arbeiter mit „Automatisch ausbauen“ einschaltbar; neue Arbeiter starten bewusst nicht automatisch.
 - **Runden durchspielen** (`skipTurns` in `ui/input.js`): langer Druck (550 ms) auf „Runde beenden“. Stoppt bei Entscheidungen (Forschung, Bauauftrag, Einheiten, Fenster), wichtigen Meldungen, Politik verfügbar, Feinden in Reichweite 3 oder nach 30 Runden. Tippen auf die Leiste hält an.
 - **Erfolge** (`ui/achieve.js`): 18 Erfolge, gespeichert unter `epochen-erfolge` für alle Partien; geprüft nach jeder Runde (`achCheck`). Anzeige im Menü und auf dem Startbildschirm.
 

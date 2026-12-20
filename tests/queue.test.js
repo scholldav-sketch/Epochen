@@ -51,11 +51,8 @@ describe('Bauliste', () => {
   });
 });
 describe('Arbeiter', () => {
-  it('neue Arbeiter des Spielers bauen automatisch, außer abgeschaltet', () => {
+  it('neue Arbeiter starten nicht automatisch', () => {
     city();
-    expect(mkUnit(0, 'worker', 0).auto).toBe(true);
-    expect(mkUnit(1, 'worker', 0).auto).toBe(false);
-    G.autoW = false;
     expect(mkUnit(0, 'worker', 0).auto).toBe(false);
   });
 });
