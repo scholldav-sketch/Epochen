@@ -6,7 +6,7 @@ import { center, clampView, cv, draw, fitView, view } from '../render/canvas.js'
 import { atWar, meetCheck } from '../rules/diplomacy.js';
 import { polAvail } from '../rules/tech.js';
 import { createGame, runTurn } from '../rules/turn.js';
-import { hostileAt, moveUnit, passable, path, visible } from '../rules/units.js';
+import { canEnter, hostileAt, moveUnit, passable, path, visible } from '../rules/units.js';
 import { save } from '../save.js';
 import { G, P, cityAt, hooks, notes, unitAt, unitsAt } from '../state.js';
 import { nextOffer } from './audience.js';
@@ -223,7 +223,7 @@ export function tap(i) {
         return render();
       }
     } else if (
-      passable(i) &&
+      canEnter(sel, i) &&
       !hostileAt(i, 0) &&
       !(unitAt(i) && unitAt(i).civ !== 0) &&
       !(cityAt(i) && cityAt(i).civ !== 0)
