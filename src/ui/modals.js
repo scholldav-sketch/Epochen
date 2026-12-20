@@ -1,4 +1,5 @@
 // Fenster: Technik, Politik, Legende, Menü, Spielende.
+import { MAPSIZE, MAPTYPE } from '../map.js';
 import pkg from '../../package.json';
 import rubikLic from '@fontsource/rubik/LICENSE?raw';
 import pixLic from '@fontsource/pixelify-sans/LICENSE?raw';
@@ -575,7 +576,7 @@ export async function slotsModal(ask) {
     }<div class="slots">${list
       .map(
         (e) =>
-          `<div class="slot${G && G.gid === e.id ? ' cur' : ''}"><div class="sl"><b>${esc(e.name)}${G && G.gid === e.id ? ' <span class="tag">aktuell</span>' : ''}${e.over ? ` <span class="tag">${e.over === 'sieg' ? 'gewonnen' : 'beendet'}</span>` : ''}</b><span class="hint">Runde ${e.turn} · ${DIFF[e.diff ?? 1].n} · Tempo ${SPEED[e.speed ?? 0].n}<br>${when(e.t)}</span></div><button class="btn pri" data-act="slotload:${e.id}">Laden</button>${
+          `<div class="slot${G && G.gid === e.id ? ' cur' : ''}"><div class="sl"><b>${esc(e.name)}${G && G.gid === e.id ? ' <span class="tag">aktuell</span>' : ''}${e.over ? ` <span class="tag">${e.over === 'sieg' ? 'gewonnen' : 'beendet'}</span>` : ''}</b><span class="hint">Runde ${e.turn} · ${DIFF[e.diff ?? 1].n} · Tempo ${SPEED[e.speed ?? 0].n}${e.civs ? `<br>${e.civs} Völker · ${MAPTYPE[e.mtype] ? MAPTYPE[e.mtype].n : 'Kontinente'}, ${(MAPSIZE[e.msize ?? 1] || MAPSIZE[1]).n}` : ''}<br>${when(e.t)}</span></div><button class="btn pri" data-act="slotload:${e.id}">Laden</button>${
             ask === e.id
               ? `<button class="btn red" data-act="slotdel:${e.id}">Löschen?</button>`
               : `<button class="btn ic" data-act="slotask:${e.id}" aria-label="Löschen">🗑</button>`

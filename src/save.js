@@ -22,6 +22,9 @@ export function slotMeta(g) {
     diff: g.diff ?? 1,
     speed: g.speed ?? 0,
     over: g.over ? (g.over.win ? 'sieg' : 'niederlage') : null,
+    civs: g.civs.filter((c) => !c.rebel).length,
+    msize: g.map ? (g.map.size ?? 1) : 1,
+    mtype: (g.map && g.map.type) || 'cont',
   };
 }
 export function save() {
