@@ -282,12 +282,14 @@ ${m.k ? `<p class="warn">${m.t} im Reich (${hv}): Wachstum ×${m.g}, Produktion 
       .map((f) => `<button data-act="focus:${f}" class="${ct.focus === f ? 'on' : ''}">${FOCN[f]}</button>`)
       .join('')}</div>${cur}${
       ct.q && ct.q.length
-        ? `<div class="queue"><small>Danach in der Bauliste:</small><div>${ct.q
+        ? `<div class="queue"><small>Danach in der Bauliste:</small>${ct.q
             .map(
               (b, j) =>
-                `<button class="qitem" data-act="qdel:${j}" aria-label="${itemName(b)} aus der Bauliste entfernen">${j + 1}. ${itemName(b)} <span>×</span></button>`,
+                `<div class="qrow"><span>${j + 1}. ${itemName(b)}</span><button class="qb" data-act="qup:${j}" aria-label="${itemName(b)} nach oben${j === 0 ? ' – sofort bauen' : ''}">▲</button><button class="qb" data-act="qdown:${j}" aria-label="${itemName(b)} nach unten" ${j === ct.q.length - 1 ? 'disabled' : ''}>▼</button><button class="qb" data-act="qdel:${j}" aria-label="${itemName(b)} aus der Bauliste entfernen">×</button></div>`,
             )
-            .join('')}</div></div>`
+            .join(
+              '',
+            )}<p class="hint" style="margin-top:4px">▲ beim ersten Eintrag: wird sofort gebaut, der aktuelle Auftrag rückt in die Liste.</p></div>`
         : ''
     }
 <h4>Bauen</h4><p class="hint" style="margin:-4px 0 8px">Antippen baut sofort · <b>＋</b> setzt den Auftrag auf die Bauliste.</p><div class="opts">${buildList(

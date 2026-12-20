@@ -1041,6 +1041,33 @@
         gap: 6px;
         margin-top: 4px;
       }
+      .qrow {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 6px;
+        padding: 4px 4px 4px 10px;
+        border-radius: 10px;
+        background: var(--pan2);
+        border: 1px solid var(--line);
+      }
+      .qrow span {
+        flex: 1;
+        min-width: 0;
+      }
+      .qb {
+        width: 40px;
+        height: 40px;
+        flex: none;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: #0e2328;
+        color: var(--ink);
+        font-size: 15px;
+      }
+      .qb:disabled {
+        opacity: 0.35;
+      }
       .qitem {
         min-height: 40px;
         padding: 4px 10px;

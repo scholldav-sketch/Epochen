@@ -902,6 +902,24 @@ document.addEventListener('click', (e) => {
       }
       break;
     }
+    case 'qup':
+    case 'qdown': {
+      // Reihenfolge der Bauliste ändern; ganz nach oben = sofort bauen
+      const ct = G.cities.find((x) => x.id === sheet.id);
+      const j = +arg;
+      if (ct && ct.q && ct.q[j] != null) {
+        if (a === 'qup' && j === 0) {
+          const cur = ct.build;
+          ct.build = ct.q.shift();
+          if (cur) ct.q.unshift(cur);
+        } else {
+          const k = a === 'qup' ? j - 1 : j + 1;
+          if (k >= 0 && k < ct.q.length) [ct.q[j], ct.q[k]] = [ct.q[k], ct.q[j]];
+        }
+        render();
+      }
+      break;
+    }
     case 'qdel': {
       const ct = G.cities.find((x) => x.id === sheet.id);
       if (ct && ct.q) {
