@@ -20,7 +20,7 @@ import { eventView, iniView } from '../rules/events.js';
 import { G, P, SM, citiesOf, civ } from '../state.js';
 import { attCol } from './hud.js';
 import { openModal, wImg } from './modals.js';
-import { humanOffer } from './hotseat.js';
+import { hdealView, humanOffer } from './hotseat.js';
 import { aud, curOffer, modalKind, setAud, setCurOffer, setModalKind } from './uistate.js';
 import { $, esc, fmt } from '../util.js';
 
@@ -239,7 +239,7 @@ export function nextOffer() {
   if (!o) return;
   const c = civ(o.from);
   if (!c.alive) return nextOffer();
-  if (o.from !== 0 && !c.ai && !c.rebel) return humanOffer(o);
+  if (o.from !== 0 && !c.ai && !c.rebel) return o.type === 'hdeal' ? hdealView(o) : humanOffer(o);
   if (o.type === 'event') return eventCard(o);
   if (o.type === 'ruin') {
     setModalKind('offer');

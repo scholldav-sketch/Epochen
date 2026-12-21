@@ -254,16 +254,22 @@ export function makePeace(a, b) {
 }
 export function processDeals() {
   G.deals = (G.deals || []).filter((x) => {
-    const inv = x.a === 0 || x.b === 0,
-      nm = () => civ(x.a === 0 ? x.b : x.a).name;
+    // Meldung an jeden beteiligten Menschen (im Hotseat können es zwei sein)
+    const tell = (t) => {
+      for (const [me, o] of [
+        [x.a, x.b],
+        [x.b, x.a],
+      ])
+        if (!civ(me).ai && !civ(me).rebel) log(me, t(civ(o).name));
+    };
     if (!civ(x.a).alive || !civ(x.b).alive || atWar(x.a, x.b)) return false;
     if (x.until <= G.turn) {
-      if (inv) log(0, `Handelsvertrag mit ${nm()} ist ausgelaufen.`);
+      tell((n) => `Handelsvertrag mit ${n} ist ausgelaufen.`);
       return false;
     }
     for (const [f, , l] of dealFlows(x))
       if (!tradeCount(f).get(l)) {
-        if (inv) log(0, `Handel mit ${nm()} geplatzt: ${RES[l].n} fehlt.`);
+        tell((n) => `Handel mit ${n} geplatzt: ${RES[l].n} fehlt.`);
         return false;
       }
     if (x.gpt) {
@@ -271,7 +277,7 @@ export function processDeals() {
         get = civ(x.gpt > 0 ? x.b : x.a),
         g = Math.abs(x.gpt);
       if (pay.gold < g) {
-        if (inv) log(0, `Handel mit ${nm()} geplatzt: zu wenig Gold.`);
+        tell((n) => `Handel mit ${n} geplatzt: zu wenig Gold.`);
         return false;
       }
       pay.gold -= g;

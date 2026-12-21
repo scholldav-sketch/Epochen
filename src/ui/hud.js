@@ -69,7 +69,8 @@ export function topbar() {
   const rc = c.res ? techCost(c.res, c) : 0;
   const rt = c.res ? Math.max(1, Math.ceil((rc - c.resP) / Math.max(0.1, t.s))) : 0;
   const pc = polCost(c);
-  $('#top').innerHTML = `<div class="chip"><b>${G.turn}</b><small>${ERAS[era]}</small></div>
+  $('#top').innerHTML =
+    `<button class="chip" data-act="rank" aria-label="Übersicht der Reiche"><b>${G.turn}</b><small>${ERAS[era]}</small><span aria-hidden="true">📊</span></button>
 <button class="chip" data-act="hap" aria-label="Zufriedenheit">${face(h)}<b>${h > 0 ? '+' : ''}${h}</b></button>
 <div class="chip"><span class="d" style="background:#ffcf3a"></span><b>${fmt(c.gold)}</b><small>${t.g >= 0 ? '+' : ''}${fmt(t.g)}</small></div>
 <button class="chip grow" data-act="tech"><span><span class="d" style="background:#6fc3ff;display:inline-block;margin-right:6px"></span>${c.res ? TD[c.res].n + (c.q && c.q.length ? ' → ' + TD[c.q[c.q.length - 1]].n : '') : '<span style="color:var(--acc)">Forschung wählen</span>'}</span><small>${c.res ? rt + ' R' : '+' + fmt(t.s)}</small></button>

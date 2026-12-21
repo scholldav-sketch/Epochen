@@ -41,8 +41,18 @@ import {
 } from './rules/diplomacy.js';
 import { buyCost, canBuy, canFound, found, itemCost, itemName, roadTurns } from './rules/economy.js';
 import { adopt, resPath } from './rules/tech.js';
+import { rankModal } from './ui/ranking.js';
 import { isHuman } from './rules/hotseat.js';
-import { humanAct, humanAud, humanPeaceNo, humanPeaceYes, passOk } from './ui/hotseat.js';
+import {
+  hdealAnswer,
+  humanAct,
+  humanAud,
+  humanDealPropose,
+  humanPeaceNo,
+  humanPeaceYes,
+  humanTrade,
+  passOk,
+} from './ui/hotseat.js';
 import { winFor } from './rules/turn.js';
 import {
   autoWork,
@@ -555,6 +565,9 @@ document.addEventListener('click', (e) => {
     case 'victory':
       victoryModal();
       break;
+    case 'rank':
+      rankModal(arg);
+      break;
     case 'help':
       helpModal();
       break;
@@ -619,6 +632,26 @@ document.addEventListener('click', (e) => {
     case 'hpeace':
     case 'hgift':
       humanAct(a, +arg, +parts[2]);
+      save();
+      break;
+    case 'htrade':
+      humanTrade(+arg);
+      break;
+    case 'hdeal':
+      humanDealPropose(
+        +arg,
+        parts[2] === '-' ? null : parts[2],
+        parts[3] === '-' ? null : parts[3],
+        +parts[4],
+      );
+      save();
+      break;
+    case 'hdyes':
+    case 'hdno':
+      if (curOffer) hdealAnswer(curOffer, a === 'hdyes');
+      closeModal();
+      render();
+      nextOffer();
       save();
       break;
     case 'hpno': {

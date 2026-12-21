@@ -201,6 +201,7 @@ Bis zu `STACK` = 5 Einheiten desselben Reiches dürfen auf einem Feld stehen. Ei
 
 Alles in `rules/events.js`. Die Logik legt Angebote in `G.offers` ab; die Oberfläche (`ui/audience.js`) zeigt sie nacheinander an und ruft `resolveOffer(o, k)` mit der gewählten Option auf.
 
+- **Epochen:** `eraOf(c)` (0 Antike … 4 Moderne) wird beim Auslösen als `x.era` gespeichert. Titel, Text und Beschriftungen wählen über `pe(x, [...])` die passende Fassung (aus der Seuche mit Heilern wird z. B. Cholera, später eine Impfkampagne). `era: [von, bis]` beschränkt eine Karte auf Epochen, so gibt es Eisenbahngesellschaft und Rundfunk/Fernsehen erst ab der Industrie.
 - **Ereigniskarten** (`EV`): Alle paar Runden (`rollEvent`) bekommt der Spieler ein Ereignis mit 2–3 Optionen. `ok(c)` prüft, ob es gerade passt, und liefert den Kontext (z. B. Stadt, Goldbetrag). Goldbeträge wachsen mit der Zahl der Technologien (`eg`). Zeitlich begrenzte Zufriedenheit steht in `c.hm`.
 - **Ruinen** (`T.ruin`): `placeRuins` verteilt sie beim Spielstart, `enterRuin` gibt beim Betreten Gold, Technologie, eine Einheit, eine Karte, einen Einwohner, Kultur oder einen Hinterhalt. KI-Späher steuern Ruinen in der Nähe an, „Automatisch erkunden“ auch.
 - **Initiativen der Herrscher** (`aiInitiative`): Forderung, Bündnisbitte, Handelsangebot, Geschenk, Grenzwarnung (mit Versprechen, das gebrochen werden kann). Gewichte je Volk in `INI_W`. Zeitlich begrenzte Haltungsänderungen stehen in `c.am` und fließen in `attitude()` ein.
@@ -241,5 +242,9 @@ abwechselnd auf einem Gerät, die übrigen Völker bleiben KI.
   lässt nach dem letzten die Welt ziehen.
 - **Verdeckte Information:** Jeder Mensch hat seine eigene aufgedeckte Karte (`civ.seen`) und ein Postfach
   (`civ.inbox`), das nach „Ich bin bereit“ als Bericht erscheint. Angebote tragen den Empfänger `to`.
-- **Zwischen Menschen:** Krieg erklären, Frieden anbieten (Antwort im Zug des anderen), Gold schenken. Kein Handel.
+- **Zwischen Menschen:** Krieg erklären, Frieden anbieten, Gold schenken und Handel vorschlagen (Angebot `hdeal`). Der andere antwortet in seinem Zug; ein angenommener Handel wird ein normaler Vertrag in `G.deals`.
 - Im Hotseat gibt es keine Erfolge und kein Durchspielen mehrerer Runden per langem Druck.
+
+## Übersicht
+
+`ui/ranking.js`: Rangliste aller lebenden Reiche nach Punkten, Militär (`power`), Kultur (`cultT`), Gold, Forschung, Städten, Einwohnern und Weltwundern. Erreichbar über die Rundenanzeige oben links (📊) und im Menü. Reiche ohne Kontakt erscheinen als „Unbekanntes Reich“.

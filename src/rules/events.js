@@ -69,27 +69,48 @@ function freeUnits(c, type, n, at) {
   return k;
 }
 
+// Epoche des Reiches (0 Antike … 4 Moderne): Texte und Entscheidungen passen sich an
+export function eraOf(c) {
+  return Math.max(0, ...Object.keys(c.techs || {}).map((k) => (TD[k] ? TD[k].era : 0)));
+}
+// Wert je Epoche aus einer Liste; fehlende spätere Einträge übernehmen den letzten
+const pe = (x, a) => a[Math.min(a.length - 1, x.era ?? 0)];
+
 // ---------- Ereigniskarten ----------
-// ok(c) liefert den Kontext (oder null, wenn das Ereignis gerade nicht passt).
+// ok(c) liefert den Kontext (oder null, wenn das Ereignis gerade nicht passt); x.era ist die Epoche beim Auslösen.
+// t, txt und l dürfen von x abhängen. era: [von, bis] begrenzt ein Ereignis auf bestimmte Epochen.
 // Jede Option: l = Beschriftung, s = Folge, need = benötigtes Gold, go = Wirkung (Rückgabe: Ergebnistext)
 export const EV = {
   drought: {
-    t: 'Dürre',
+    t: (x) => pe(x, ['Dürre', 'Dürre', 'Dürre', 'Dürre', 'Hitzewelle']),
     ic: '🌾',
     ok(c) {
       const cs = citiesOf(c.id).filter((x) => x.pop >= 3);
       return cs.length ? { ct: pick(cs).id, g: eg(c, 30) } : null;
     },
     txt: (x) =>
-      `Seit Wochen fällt kein Regen über ${x.ctn}. Die Felder verdorren, die Menschen sorgen sich um die nächste Ernte.`,
+      pe(x, [
+        `Seit Wochen fällt kein Regen über ${x.ctn}. Die Felder verdorren, die Menschen sorgen sich um die nächste Ernte.`,
+        `Seit Wochen fällt kein Regen über ${x.ctn}. Die Felder verdorren, die Bauern fürchten einen Hungerwinter.`,
+        `Eine Dürre trifft das Umland von ${x.ctn}. Die Getreidepreise steigen von Tag zu Tag.`,
+        `Eine Dürre lässt die Ernte rund um ${x.ctn} vertrocknen. In den Arbeitervierteln wird das Brot knapp.`,
+        `Eine Hitzewelle lässt die Ernte rund um ${x.ctn} vertrocknen. Die Lebensmittelpreise schießen in die Höhe.`,
+      ]),
     opts: [
       {
-        l: 'Die Kornspeicher öffnen',
+        l: (x) =>
+          pe(x, [
+            'Die Kornspeicher öffnen',
+            'Die Kornspeicher öffnen',
+            'Getreide im Ausland kaufen',
+            'Getreide per Eisenbahn heranschaffen',
+            'Ein Hilfsprogramm auflegen',
+          ]),
         s: (x) => `−${x.g} Gold`,
         need: (x) => x.g,
         go: (c, x) => {
           c.gold -= x.g;
-          return `Das Korn aus den Speichern rettet ${x.ctn} über den Sommer.`;
+          return `${x.ctn} kommt ohne Hunger über den Sommer.`;
         },
       },
       {
@@ -98,7 +119,11 @@ export const EV = {
         go: (c, x, ct) => {
           ct.pop = Math.max(1, ct.pop - 1);
           ct.food = 0;
-          return `Der Hunger fordert Opfer. ${x.ctn} schrumpft.`;
+          return pe(x, [
+            `Der Hunger fordert Opfer. ${x.ctn} schrumpft.`,
+            `Der Hunger fordert Opfer. ${x.ctn} schrumpft.`,
+            `Viele verlassen ${x.ctn}, um anderswo Arbeit und Brot zu finden.`,
+          ]);
         },
       },
     ],
@@ -110,8 +135,14 @@ export const EV = {
       const cs = citiesOf(c.id).sort((a, b) => a.pop - b.pop);
       return cs.length ? { ct: cs[0].id } : null;
     },
-    txt: () =>
-      'Menschen aus einem fernen, vom Krieg zerrissenen Land stehen an euren Grenzen. Sie bitten um Aufnahme.',
+    txt: (x) =>
+      pe(x, [
+        'Menschen aus einem fernen, vom Krieg zerrissenen Land stehen an euren Grenzen. Sie bitten um Aufnahme.',
+        'Menschen aus einem fernen, vom Krieg zerrissenen Land stehen an euren Grenzen. Sie bitten um Aufnahme.',
+        'Glaubensflüchtlinge aus einem fernen Land stehen an euren Grenzen. Sie bitten um Aufnahme.',
+        'Auswanderer aus einem verarmten Land kommen in Scharen. Sie suchen Arbeit und eine neue Heimat.',
+        'Menschen, die vor einem Bürgerkrieg fliehen, erreichen eure Grenzen. Sie bitten um Asyl.',
+      ]),
     opts: [
       {
         l: 'Sie in der Stadt aufnehmen',
@@ -123,11 +154,18 @@ export const EV = {
         },
       },
       {
-        l: 'Als Arbeiter ansiedeln',
+        l: (x) =>
+          pe(x, [
+            'Als Arbeiter ansiedeln',
+            'Als Arbeiter ansiedeln',
+            'Als Arbeiter ansiedeln',
+            'Beim Bau von Straßen und Bahnen einsetzen',
+            'In Ausbildungsprogramme vermitteln',
+          ]),
         s: () => 'Ein kostenloser Arbeiter',
         go: (c, x, ct) => {
           freeUnits(c, 'worker', 1, ct.i);
-          return 'Die Flüchtlinge bauen Straßen und bestellen Felder für euch.';
+          return 'Die Neuankömmlinge bauen Straßen und bestellen Felder für euch.';
         },
       },
       {
@@ -138,14 +176,34 @@ export const EV = {
     ],
   },
   caravan: {
-    t: 'Händlerkarawane',
+    t: (x) =>
+      pe(x, [
+        'Händlerkarawane',
+        'Händlerkarawane',
+        'Fremde Kaufleute',
+        'Handelsgesellschaft',
+        'Internationaler Konzern',
+      ]),
     ic: '🐫',
     ok: (c) => (cap(c) ? { g: eg(c, 25) } : null),
-    txt: () =>
-      'Eine Karawane aus unbekannten Ländern erreicht eure Hauptstadt. Die Händler bieten Karten und seltene Waren an.',
+    txt: (x) =>
+      pe(x, [
+        'Eine Karawane aus unbekannten Ländern erreicht eure Hauptstadt. Die Händler bieten Karten und seltene Waren an.',
+        'Eine Karawane aus dem fernen Osten erreicht eure Hauptstadt. Die Händler bieten Karten und seltene Waren an.',
+        'Ein Handelsschiff aus Übersee legt an. Die Kaufleute bieten Seekarten und kostbare Waren an.',
+        'Eine Handelsgesellschaft eröffnet ein Kontor in eurer Hauptstadt. Sie bietet Landvermessungen und Importwaren an.',
+        'Ein internationaler Konzern will in eurer Hauptstadt Geschäfte machen. Er bietet Satellitenbilder und Luxusgüter an.',
+      ]),
     opts: [
       {
-        l: 'Karten kaufen',
+        l: (x) =>
+          pe(x, [
+            'Karten kaufen',
+            'Karten kaufen',
+            'Seekarten kaufen',
+            'Landvermessungen kaufen',
+            'Satellitenbilder kaufen',
+          ]),
         s: (x) => `−${x.g} Gold, deckt fremde Gebiete auf`,
         need: (x) => x.g,
         go: (c, x) => {
@@ -155,65 +213,123 @@ export const EV = {
         },
       },
       {
-        l: 'Seltene Waren kaufen',
+        l: (x) =>
+          pe(x, [
+            'Seltene Waren kaufen',
+            'Gewürze und Seide kaufen',
+            'Gewürze und Porzellan kaufen',
+            'Importwaren kaufen',
+            'Luxusgüter einführen',
+          ]),
         s: (x) => `−${x.g} Gold, +3 Zufriedenheit für ${dur(12)} Runden`,
         need: (x) => x.g,
         go: (c, x) => {
           c.gold -= x.g;
           addHap(c, 'Seltene Waren', 3, 12);
-          return 'Gewürze und Stoffe füllen die Märkte. Das Volk ist entzückt.';
+          return pe(x, [
+            'Gewürze und Stoffe füllen die Märkte. Das Volk ist entzückt.',
+            'Gewürze und Seide füllen die Märkte. Das Volk ist entzückt.',
+            'Gewürze und Porzellan füllen die Märkte. Das Volk ist entzückt.',
+            'Die Schaufenster sind voller neuer Waren. Das Volk ist entzückt.',
+            'Die Geschäfte sind voller neuer Produkte. Das Volk ist entzückt.',
+          ]);
         },
       },
-      { l: 'Weiterziehen lassen', s: () => 'Keine Folgen', go: () => 'Die Karawane zieht weiter.' },
+      { l: 'Weiterziehen lassen', s: () => 'Keine Folgen', go: () => 'Die Händler ziehen weiter.' },
     ],
   },
   scholar: {
-    t: 'Wandernder Gelehrter',
+    t: (x) =>
+      pe(x, [
+        'Wandernder Gelehrter',
+        'Gelehrter aus der Fremde',
+        'Berühmter Naturforscher',
+        'Erfinder',
+        'Forscherteam',
+      ]),
     ic: '📜',
     ok: (c) => (TE.some((t) => canRes(c, t[0])) ? { g: eg(c, 35) } : null),
-    txt: () =>
-      'Ein Gelehrter aus der Fremde bietet an, euren Schreibern sein Wissen zu lehren – gegen gute Bezahlung.',
+    txt: (x) =>
+      pe(x, [
+        'Ein Gelehrter aus der Fremde bietet an, euren Schreibern sein Wissen zu lehren – gegen gute Bezahlung.',
+        'Ein Gelehrter aus einem fernen Kloster bietet an, eure Schreiber zu unterrichten – gegen gute Bezahlung.',
+        'Ein berühmter Naturforscher sucht einen Gönner. An eurem Hof könnte er seine Studien fortsetzen.',
+        'Ein Erfinder stellt euch eine neue Maschine vor. Er braucht Geld, um sie zu bauen.',
+        'Ein Forscherteam aus dem Ausland sucht Geldgeber für ein neues Institut.',
+      ]),
     opts: [
       {
-        l: 'Ihn am Hof aufnehmen',
+        l: (x) =>
+          pe(x, [
+            'Ihn am Hof aufnehmen',
+            'Ihn am Hof aufnehmen',
+            'An die Akademie holen',
+            'Die Erfindung finanzieren',
+            'Das Institut finanzieren',
+          ]),
         s: (x) => `−${x.g} Gold, große Forschungshilfe`,
         need: (x) => x.g,
         go: (c, x) => {
           c.gold -= x.g;
           const t = researchBoost(c, 0.5);
-          return t
-            ? `Der Gelehrte bringt die Forschung an ${t} weit voran.`
-            : 'Der Gelehrte lehrt eure Schreiber.';
+          return t ? `Die Forschung an ${t} kommt weit voran.` : 'Eure Gelehrten lernen viel dazu.';
         },
       },
-      { l: 'Ihn wegschicken', s: () => 'Keine Folgen', go: () => 'Der Gelehrte zieht zum nächsten Hof.' },
+      { l: 'Ablehnen', s: () => 'Keine Folgen', go: () => 'Er sucht sein Glück anderswo.' },
     ],
   },
   plague: {
-    t: 'Seuche',
+    t: (x) => pe(x, ['Seuche', 'Pest', 'Seuche', 'Cholera', 'Epidemie']),
     ic: '🦠',
     ok(c) {
       if (G.turn < dur(40)) return null;
       const cs = citiesOf(c.id).filter((x) => x.pop >= 5);
       return cs.length ? { ct: cs.sort((a, b) => b.pop - a.pop)[0].id, g: eg(c, 40) } : null;
     },
-    txt: (x) => `In den engen Gassen von ${x.ctn} breitet sich eine Krankheit aus.`,
+    txt: (x) =>
+      pe(x, [
+        `In den engen Gassen von ${x.ctn} breitet sich eine Krankheit aus.`,
+        `Die Pest erreicht ${x.ctn}. In den engen Gassen sterben die ersten Menschen.`,
+        `Eine Seuche bricht im Hafenviertel von ${x.ctn} aus.`,
+        `In den überfüllten Arbeitervierteln von ${x.ctn} bricht die Cholera aus.`,
+        `Ein neues Virus breitet sich in ${x.ctn} aus. Die Krankenhäuser füllen sich.`,
+      ]),
     opts: [
       {
-        l: 'Heiler bezahlen',
+        l: (x) =>
+          pe(x, [
+            'Heiler bezahlen',
+            'Heiler bezahlen',
+            'Ärzte bezahlen',
+            'Kanalisation und Ärzte bezahlen',
+            'Eine Impfkampagne bezahlen',
+          ]),
         s: (x) => `−${x.g} Gold`,
         need: (x) => x.g,
         go: (c, x) => {
           c.gold -= x.g;
-          return `Die Heiler dämmen die Seuche in ${x.ctn} ein.`;
+          return pe(x, [
+            `Die Heiler dämmen die Seuche in ${x.ctn} ein.`,
+            `Die Heiler dämmen die Pest in ${x.ctn} ein.`,
+            `Die Ärzte dämmen die Seuche in ${x.ctn} ein.`,
+            `Sauberes Wasser und Ärzte beenden die Cholera in ${x.ctn}.`,
+            `Die Impfungen stoppen die Epidemie in ${x.ctn}.`,
+          ]);
         },
       },
       {
-        l: 'Die Stadt abriegeln',
+        l: (x) =>
+          pe(x, [
+            'Die Stadt abriegeln',
+            'Die Stadt abriegeln',
+            'Quarantäne verhängen',
+            'Quarantäne verhängen',
+            'Eine Ausgangssperre verhängen',
+          ]),
         s: (x) => `Bauvorhaben in ${x.ctn} verliert seinen Fortschritt`,
         go: (c, x, ct) => {
           ct.prodP = 0;
-          return `Die Werkstätten von ${x.ctn} stehen still, doch die Seuche bleibt eingeschlossen.`;
+          return `Die Werkstätten von ${x.ctn} stehen still, doch die Krankheit bleibt eingeschlossen.`;
         },
       },
       {
@@ -221,7 +337,7 @@ export const EV = {
         s: (x) => `${x.ctn} verliert 2 Einwohner`,
         go: (c, x, ct) => {
           ct.pop = Math.max(1, ct.pop - 2);
-          return `Die Seuche wütet in ${x.ctn}.`;
+          return `Die Krankheit wütet in ${x.ctn}.`;
         },
       },
     ],
@@ -236,7 +352,14 @@ export const EV = {
         b = pick(Object.keys(ct.blds).filter((k) => BU[k] && !BU[k].w));
       return { ct: ct.id, b, g: eg(c, 30) };
     },
-    txt: (x) => `Ein Feuer bricht in ${x.ctn} aus und greift auf das Gebäude „${BU[x.b].n}“ über.`,
+    txt: (x) =>
+      pe(x, [
+        `Ein Feuer bricht in ${x.ctn} aus und greift auf das Gebäude „${BU[x.b].n}“ über.`,
+        `Ein Feuer bricht in ${x.ctn} aus und greift auf das Gebäude „${BU[x.b].n}“ über.`,
+        `Ein Feuer bricht in ${x.ctn} aus und greift auf das Gebäude „${BU[x.b].n}“ über.`,
+        `Ein Kesselbrand in ${x.ctn} greift auf das Gebäude „${BU[x.b].n}“ über.`,
+        `Ein Kurzschluss setzt das Gebäude „${BU[x.b].n}“ in ${x.ctn} in Brand.`,
+      ]),
     opts: [
       {
         l: 'Sofort wiederaufbauen',
@@ -258,13 +381,27 @@ export const EV = {
     ],
   },
   harvest: {
-    t: 'Reiche Ernte',
+    t: (x) => pe(x, ['Reiche Ernte', 'Reiche Ernte', 'Reiche Ernte', 'Rekordernte', 'Rekordernte']),
     ic: '🌽',
     ok: (c) => (citiesOf(c.id).length ? {} : null),
-    txt: () => 'Die Götter meinen es gut: Die Ernte fällt so reich aus wie seit Generationen nicht.',
+    txt: (x) =>
+      pe(x, [
+        'Die Götter meinen es gut: Die Ernte fällt so reich aus wie seit Generationen nicht.',
+        'Der Himmel meint es gut: Die Ernte fällt so reich aus wie seit Generationen nicht.',
+        'Neue Anbaumethoden zahlen sich aus: Die Ernte ist so reich wie nie.',
+        'Dünger und Dreschmaschinen bringen eine Rekordernte ein.',
+        'Neue Sorten und moderne Landwirtschaft bringen eine Rekordernte ein.',
+      ]),
     opts: [
       {
-        l: 'Ein Erntefest feiern',
+        l: (x) =>
+          pe(x, [
+            'Ein Erntefest feiern',
+            'Ein Erntefest feiern',
+            'Ein Erntefest feiern',
+            'Ein Volksfest feiern',
+            'Ein Volksfest feiern',
+          ]),
         s: () => `+3 Zufriedenheit für ${dur(10)} Runden`,
         go: (c) => {
           addHap(c, 'Erntefest', 3, 10);
@@ -282,51 +419,100 @@ export const EV = {
     ],
   },
   mercs: {
-    t: 'Söldner',
+    t: (x) => pe(x, ['Söldner', 'Söldner', 'Landsknechte', 'Kriegsveteranen', 'Private Militärfirma']),
     ic: '⚔️',
     ok: (c) => (G.turn >= dur(15) && cap(c) ? { u: bestMil(c), g: eg(c, 40) } : null),
-    txt: (x) => `Ein Trupp erfahrener Kämpfer (${UN[x.u].n}) bietet euch seine Dienste an.`,
+    txt: (x) =>
+      pe(x, [
+        `Ein Trupp erfahrener Kämpfer (${UN[x.u].n}) bietet euch seine Dienste an.`,
+        `Ein Trupp erfahrener Kämpfer (${UN[x.u].n}) bietet euch seine Dienste an.`,
+        `Ein Haufen Landsknechte (${UN[x.u].n}) sucht einen neuen Kriegsherrn.`,
+        `Veteranen eines fernen Krieges (${UN[x.u].n}) bieten euch ihre Erfahrung an.`,
+        `Eine private Militärfirma bietet euch ausgebildete Truppen (${UN[x.u].n}) an.`,
+      ]),
     opts: [
       {
-        l: 'Anwerben',
+        l: (x) => pe(x, ['Anwerben', 'Anwerben', 'Anwerben', 'Anwerben', 'Unter Vertrag nehmen']),
         s: (x) => `−${x.g} Gold, 2 × ${UN[x.u].n} in der Hauptstadt`,
         need: (x) => x.g,
         go: (c, x) => {
           c.gold -= x.g;
           const n = freeUnits(c, x.u, 2);
-          return n
-            ? 'Die Söldner schwören euch die Treue.'
-            : 'Die Söldner finden keinen Platz und ziehen ab.';
+          return n ? 'Die Truppe steht euch zu Diensten.' : 'Die Truppe findet keinen Platz und zieht ab.';
         },
       },
-      { l: 'Ablehnen', s: () => 'Keine Folgen', go: () => 'Die Söldner suchen sich einen anderen Herrn.' },
+      { l: 'Ablehnen', s: () => 'Keine Folgen', go: () => 'Sie suchen sich einen anderen Auftraggeber.' },
     ],
   },
   prophet: {
-    t: 'Ein Prophet',
+    t: (x) =>
+      pe(x, [
+        'Ein Prophet',
+        'Ein Wanderprediger',
+        'Ein Reformator',
+        'Eine Volksbewegung',
+        'Eine Bürgerbewegung',
+      ]),
     ic: '✨',
     ok: (c) => ({ g: eg(c, 30), k: Math.round(polCost(c) * 0.4) }),
-    txt: () => 'Ein Prophet predigt auf den Plätzen eurer Städte. Die Menschen strömen ihm zu.',
+    txt: (x) =>
+      pe(x, [
+        'Ein Prophet predigt auf den Plätzen eurer Städte. Die Menschen strömen ihm zu.',
+        'Ein Wanderprediger zieht durch eure Städte. Die Menschen strömen ihm zu.',
+        'Ein Reformator verbreitet seine Schriften. Überall wird über seine Thesen gestritten.',
+        'Eine Volksbewegung fordert Bildung und Mitsprache. Ihre Zeitungen werden überall gelesen.',
+        'Eine Bürgerbewegung füllt die Plätze eurer Städte mit Konzerten und Debatten.',
+      ]),
     opts: [
       {
-        l: 'Ihn predigen lassen',
+        l: (x) =>
+          pe(x, [
+            'Ihn predigen lassen',
+            'Ihn predigen lassen',
+            'Seine Schriften drucken lassen',
+            'Sie gewähren lassen',
+            'Sie gewähren lassen',
+          ]),
         s: (x) => `+${x.k} Kultur`,
         go: (c, x) => {
           c.cult += x.k;
-          return 'Seine Lehren inspirieren Künstler und Denker.';
+          return 'Die neuen Ideen inspirieren Künstler und Denker.';
         },
       },
       {
-        l: 'Ihm einen Tempel stiften',
+        l: (x) =>
+          pe(x, [
+            'Ihm einen Tempel stiften',
+            'Ihm eine Kirche stiften',
+            'Ihm eine Universität stiften',
+            'Ein Volkshaus stiften',
+            'Ein Kulturzentrum stiften',
+          ]),
         s: (x) => `−${x.g} Gold, +2 Zufriedenheit für ${dur(20)} Runden`,
         need: (x) => x.g,
         go: (c, x) => {
           c.gold -= x.g;
-          addHap(c, 'Tempel des Propheten', 2, 20);
-          return 'Der neue Tempel wird zum Pilgerort.';
+          addHap(
+            c,
+            pe(x, [
+              'Tempel des Propheten',
+              'Kirche des Predigers',
+              'Neue Universität',
+              'Volkshaus',
+              'Kulturzentrum',
+            ]),
+            2,
+            20,
+          );
+          return 'Der neue Ort wird zum Treffpunkt für alle.';
         },
       },
-      { l: 'Ihn vertreiben', s: () => 'Keine Folgen', go: () => 'Der Prophet zieht in die Wüste.' },
+      {
+        l: (x) =>
+          pe(x, ['Ihn vertreiben', 'Ihn vertreiben', 'Ihn verbannen', 'Sie verbieten', 'Sie verbieten']),
+        s: () => 'Keine Folgen',
+        go: () => 'Es wird wieder still auf den Plätzen.',
+      },
     ],
   },
   border: {
@@ -343,7 +529,14 @@ export const EV = {
       );
       return os.length ? { o: pick(os).id, g: eg(c, 25) } : null;
     },
-    txt: (x) => `Hirten aus ${civ(x.o).name} und euren Dörfern streiten um Weideland an der Grenze.`,
+    txt: (x) =>
+      pe(x, [
+        `Hirten aus ${civ(x.o).name} und euren Dörfern streiten um Weideland an der Grenze.`,
+        `Bauern aus ${civ(x.o).name} und euren Dörfern streiten um Äcker an der Grenze.`,
+        `Landvermesser aus ${civ(x.o).name} und eurem Reich streiten über den Verlauf der Grenze.`,
+        `${civ(x.o).name} und euer Reich streiten um eine Eisenbahnlinie an der Grenze.`,
+        `${civ(x.o).name} und euer Reich streiten um Wasserrechte an einem Grenzfluss.`,
+      ]),
     opts: [
       {
         l: 'Entschädigung zahlen',
@@ -367,7 +560,7 @@ export const EV = {
     ],
   },
   goldvein: {
-    t: 'Goldader',
+    t: (x) => pe(x, ['Goldader', 'Goldader', 'Silbermine', 'Erzlager', 'Rohstofffund']),
     ic: '💰',
     ok(c) {
       const cs = citiesOf(c.id).filter((ct) =>
@@ -375,7 +568,14 @@ export const EV = {
       );
       return cs.length ? { ct: pick(cs).id, g: eg(c, 50), g2: eg(c, 20) } : null;
     },
-    txt: (x) => `In den Hügeln bei ${x.ctn} wurde eine Goldader entdeckt.`,
+    txt: (x) =>
+      pe(x, [
+        `In den Hügeln bei ${x.ctn} wurde eine Goldader entdeckt.`,
+        `In den Hügeln bei ${x.ctn} wurde eine Goldader entdeckt.`,
+        `In den Bergen bei ${x.ctn} stoßen Bergleute auf reiches Silber.`,
+        `Geologen finden bei ${x.ctn} ein großes Erzlager.`,
+        `Bei ${x.ctn} wurden seltene Rohstoffe entdeckt, die die Industrie dringend braucht.`,
+      ]),
     opts: [
       {
         l: 'Mit aller Kraft abbauen',
@@ -383,7 +583,7 @@ export const EV = {
         go: (c, x) => {
           c.gold += x.g;
           addHap(c, 'Harte Arbeit in den Minen', -2, 10);
-          return 'Das Gold fließt – die Arbeiter murren.';
+          return 'Das Geld fließt – die Arbeiter murren.';
         },
       },
       {
@@ -391,42 +591,77 @@ export const EV = {
         s: (x) => `+${x.g2} Gold`,
         go: (c, x) => {
           c.gold += x.g2;
-          return 'Die Ader bringt einen bescheidenen Gewinn.';
+          return 'Das Vorkommen bringt einen bescheidenen Gewinn.';
         },
       },
     ],
   },
   artist: {
-    t: 'Festspiele',
+    t: (x) =>
+      pe(x, [
+        'Festspiele',
+        'Ritterturnier',
+        'Große Ausstellung',
+        'Weltausstellung',
+        'Internationales Festival',
+      ]),
     ic: '🎭',
     ok: (c) => (citiesOf(c.id).length >= 2 ? { g: eg(c, 30), k: Math.round(polCost(c) * 0.6) } : null),
-    txt: () => 'Dichter, Sänger und Bildhauer bitten euch, große Festspiele auszurichten.',
+    txt: (x) =>
+      pe(x, [
+        'Dichter, Sänger und Bildhauer bitten euch, große Festspiele auszurichten.',
+        'Ritter und Spielleute bitten euch, ein großes Turnier mit Minnesang auszurichten.',
+        'Maler und Bildhauer bitten euch, ihre Werke in einer großen Ausstellung zu zeigen.',
+        'Erfinder und Künstler aus aller Welt wollen ihre Werke in eurer Hauptstadt zeigen – auf einer Weltausstellung.',
+        'Musiker und Filmemacher aus aller Welt wollen in eurer Hauptstadt ein großes Festival feiern.',
+      ]),
     opts: [
       {
-        l: 'Festspiele ausrichten',
+        l: (x) =>
+          pe(x, [
+            'Festspiele ausrichten',
+            'Das Turnier ausrichten',
+            'Die Ausstellung ausrichten',
+            'Die Weltausstellung ausrichten',
+            'Das Festival ausrichten',
+          ]),
         s: (x) => `−${x.g} Gold, +${x.k} Kultur`,
         need: (x) => x.g,
         go: (c, x) => {
           c.cult += x.k;
           c.gold -= x.g;
-          return 'Die Festspiele werden noch lange besungen.';
+          return 'Davon wird man noch lange sprechen.';
         },
       },
-      { l: 'Kein Geld für Spiele', s: () => 'Keine Folgen', go: () => 'Die Künstler ziehen enttäuscht ab.' },
+      { l: 'Kein Geld dafür', s: () => 'Keine Folgen', go: () => 'Die Künstler ziehen enttäuscht ab.' },
     ],
   },
   unrest: {
-    t: 'Unruhe',
+    t: (x) => pe(x, ['Unruhe', 'Unruhe', 'Aufstand', 'Streik', 'Demonstrationen']),
     ic: '📢',
     ok(c) {
       if (happy(c).v >= 0) return null;
       const cs = citiesOf(c.id).sort((a, b) => b.pop - a.pop);
       return cs.length ? { ct: cs[0].id, g: eg(c, 30) } : null;
     },
-    txt: (x) => `Auf dem Marktplatz von ${x.ctn} versammelt sich eine wütende Menge.`,
+    txt: (x) =>
+      pe(x, [
+        `Auf dem Marktplatz von ${x.ctn} versammelt sich eine wütende Menge.`,
+        `Auf dem Marktplatz von ${x.ctn} versammelt sich eine wütende Menge.`,
+        `Bürger und Handwerker von ${x.ctn} erheben sich gegen die hohen Abgaben.`,
+        `Die Arbeiter in den Fabriken von ${x.ctn} legen die Arbeit nieder.`,
+        `Tausende demonstrieren auf den Straßen von ${x.ctn}.`,
+      ]),
     opts: [
       {
-        l: 'Zugeständnisse machen',
+        l: (x) =>
+          pe(x, [
+            'Zugeständnisse machen',
+            'Zugeständnisse machen',
+            'Die Abgaben senken',
+            'Die Löhne erhöhen',
+            'Auf die Forderungen eingehen',
+          ]),
         s: (x) => `−${x.g} Gold, +3 Zufriedenheit für ${dur(10)} Runden`,
         need: (x) => x.g,
         go: (c, x) => {
@@ -441,19 +676,33 @@ export const EV = {
         go: (c, x, ct) => {
           ct.prodP = 0;
           addHap(c, 'Ordnung wiederhergestellt', 1, 10);
-          return `Die Wachen räumen den Platz. In ${x.ctn} ruht die Arbeit.`;
+          return `Die Ordnung ist wiederhergestellt. In ${x.ctn} ruht die Arbeit.`;
         },
       },
     ],
   },
   omen: {
-    t: 'Himmelszeichen',
+    t: (x) => pe(x, ['Himmelszeichen', 'Himmelszeichen', 'Ein Komet', 'Ein Komet', 'Ein Komet']),
     ic: '☄️',
     ok: () => ({}),
-    txt: () => 'Ein Schweifstern zieht über den Nachthimmel. Das Volk fragt, was er bedeutet.',
+    txt: (x) =>
+      pe(x, [
+        'Ein Schweifstern zieht über den Nachthimmel. Das Volk fragt, was er bedeutet.',
+        'Ein Schweifstern zieht über den Nachthimmel. Das Volk fragt, was er bedeutet.',
+        'Ein heller Komet steht am Himmel. Die Astronomen sind in heller Aufregung.',
+        'Ein Komet ist mit bloßem Auge zu sehen. Die Zeitungen sind voll davon.',
+        'Ein Komet zieht nahe an der Erde vorbei. Ganz eure Bevölkerung schaut nach oben.',
+      ]),
     opts: [
       {
-        l: 'Die Priester deuten es als Segen',
+        l: (x) =>
+          pe(x, [
+            'Die Priester deuten es als Segen',
+            'Die Priester deuten es als Segen',
+            'Ein Fest zum Kometen ausrufen',
+            'Ein Volksfest zur Himmelsschau',
+            'Eine Himmelsnacht feiern',
+          ]),
         s: () => `+2 Zufriedenheit für ${dur(12)} Runden`,
         go: (c) => {
           addHap(c, 'Gutes Omen', 2, 12);
@@ -461,39 +710,130 @@ export const EV = {
         },
       },
       {
-        l: 'Die Sterndeuter beobachten ihn',
+        l: (x) =>
+          pe(x, [
+            'Die Sterndeuter beobachten ihn',
+            'Die Sterndeuter beobachten ihn',
+            'Die Astronomen beobachten ihn',
+            'Die Sternwarten vermessen ihn',
+            'Eine Raumsonde schicken',
+          ]),
         s: () => 'Forschungshilfe',
         go: (c) => {
           const t = researchBoost(c, 0.25);
-          return t ? `Die Beobachtungen helfen bei ${t}.` : 'Die Sterndeuter füllen viele Tafeln.';
+          return t ? `Die Beobachtungen helfen bei ${t}.` : 'Die Beobachtungen füllen viele Seiten.';
         },
       },
     ],
   },
   explorer: {
-    t: 'Heimkehrender Entdecker',
+    t: (x) =>
+      pe(x, [
+        'Heimkehrender Entdecker',
+        'Heimkehrender Entdecker',
+        'Seefahrer kehrt heim',
+        'Expedition',
+        'Aufklärungsflug',
+      ]),
     ic: '🧭',
     ok: (c) => (G.turn < dur(120) && G.seen.some((s) => !s) ? { g: eg(c, 20) } : null),
-    txt: () => 'Ein Entdecker kehrt von einer langen Reise zurück und erzählt von fernen Ländern.',
+    txt: (x) =>
+      pe(x, [
+        'Ein Entdecker kehrt von einer langen Reise zurück und erzählt von fernen Ländern.',
+        'Ein Entdecker kehrt von einer langen Reise zurück und erzählt von fernen Ländern.',
+        'Ein Seefahrer kehrt mit Berichten von unbekannten Küsten zurück.',
+        'Eine wissenschaftliche Gesellschaft will unbekannte Gebiete erforschen.',
+        'Eure Luftwaffe bietet an, unbekannte Gebiete zu überfliegen und zu kartieren.',
+      ]),
     opts: [
       {
-        l: 'Eine Expedition finanzieren',
+        l: (x) =>
+          pe(x, [
+            'Eine Expedition finanzieren',
+            'Eine Expedition finanzieren',
+            'Eine Flotte ausrüsten',
+            'Die Expedition finanzieren',
+            'Die Flüge bezahlen',
+          ]),
         s: (x) => `−${x.g} Gold, deckt große Gebiete auf`,
         need: (x) => x.g,
         go: (c, x) => {
           c.gold -= x.g;
           for (let k = 0; k < 4; k++) revealRegion(4);
-          return 'Die Expedition kartiert weite Gebiete.';
+          return 'Weite Gebiete sind jetzt kartiert.';
         },
       },
       {
-        l: 'Seinen Bericht aufschreiben',
+        l: (x) =>
+          pe(x, [
+            'Seinen Bericht aufschreiben',
+            'Seinen Bericht aufschreiben',
+            'Seinen Bericht aufschreiben',
+            'Die Berichte auswerten',
+            'Vorhandene Aufnahmen auswerten',
+          ]),
         s: () => 'Deckt ein Gebiet auf',
         go: () => {
           revealRegion(3);
-          return 'Seine Erzählungen füllen eine Karte.';
+          return 'Die Berichte füllen eine Karte.';
         },
       },
+    ],
+  },
+  // nur in späteren Epochen
+  railway: {
+    t: 'Eisenbahngesellschaft',
+    ic: '🚂',
+    era: [3, 4],
+    ok: (c) => (citiesOf(c.id).length >= 2 ? { g: eg(c, 40) } : null),
+    txt: (x) =>
+      pe(x, [
+        '',
+        '',
+        '',
+        'Eine Eisenbahngesellschaft will eure Städte mit Schienen verbinden – wenn der Staat sich beteiligt.',
+        'Eine Gesellschaft für Schnellzüge sucht Geld für eine neue Strecke zwischen euren Städten.',
+      ]),
+    opts: [
+      {
+        l: 'Sich beteiligen',
+        s: (x) => `−${x.g} Gold, alle Städte kommen beim Bauen voran`,
+        need: (x) => x.g,
+        go: (c, x) => {
+          c.gold -= x.g;
+          for (const ct of citiesOf(c.id)) ct.prodP += 8 + ct.pop * 2;
+          return 'Die Züge bringen Rohstoffe und Arbeiter in alle Städte.';
+        },
+      },
+      { l: 'Ablehnen', s: () => 'Keine Folgen', go: () => 'Die Gesellschaft baut ihre Strecke anderswo.' },
+    ],
+  },
+  media: {
+    t: (x) => pe(x, ['', '', '', 'Rundfunk', 'Fernsehen']),
+    ic: '📻',
+    era: [3, 4],
+    ok: (c) => ({ g: eg(c, 35), k: Math.round(polCost(c) * 0.5) }),
+    txt: (x) =>
+      pe(x, [
+        '',
+        '',
+        '',
+        'Ein neuer Rundfunksender will Nachrichten und Musik in jedes Haus bringen.',
+        'Ein Fernsehsender möchte eine große Sendung über die Geschichte eures Volkes drehen.',
+      ]),
+    opts: [
+      {
+        l: 'Den Sender fördern',
+        s: (x) => `−${x.g} Gold, +${x.k} Kultur, +2 Zufriedenheit für ${dur(12)} Runden`,
+        need: (x) => x.g,
+        go: (c, x) => {
+          c.gold -= x.g;
+          c.cult += x.k;
+          addHap(c, 'Beliebtes Programm', 2, 12);
+          return 'Ganz eure Bevölkerung hört und schaut zu.';
+        },
+      },
+      { l: 'Kein Interesse', s: () => 'Keine Folgen', go: () => 'Der Sender sucht sich andere Geldgeber.' },
     ],
   },
 };
@@ -519,8 +859,13 @@ export function rollEvent(c) {
   const cand = [];
   for (const id in EV) {
     if (id === G.lastEv) continue;
+    const e = eraOf(c);
+    if (EV[id].era && (e < EV[id].era[0] || e > EV[id].era[1])) continue;
     const x = EV[id].ok(c);
-    if (x) cand.push([id, x, 1 / (1 + (G.evN[id] || 0))]);
+    if (x) {
+      x.era = e;
+      cand.push([id, x, 1 / (1 + (G.evN[id] || 0))]);
+    }
   }
   if (!cand.length) return;
   let r = rnd() * cand.reduce((s, x) => s + x[2], 0),
@@ -837,11 +1182,12 @@ export function eventView(o) {
   const E = EV[o.id],
     c = civ(o.from),
     x = o.x;
+  const v = (f) => (typeof f === 'function' ? f(x, c) : f);
   return {
-    t: E.t,
+    t: v(E.t),
     ic: E.ic,
     txt: E.txt(x, c),
-    opts: E.opts.map((op) => ({ l: op.l, s: op.s(x, c), dis: op.need ? c.gold < op.need(x) : false })),
+    opts: E.opts.map((op) => ({ l: v(op.l), s: op.s(x, c), dis: op.need ? c.gold < op.need(x) : false })),
   };
 }
 export function resolveOffer(o, k) {

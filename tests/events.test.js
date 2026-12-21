@@ -7,6 +7,8 @@ import { canFound, found, happy, mkUnit } from '../src/rules/economy.js';
 import { attitude } from '../src/rules/diplomacy.js';
 import {
   EV,
+  eraOf,
+  rollEvent,
   VIC,
   addAtt,
   addHap,
@@ -52,6 +54,39 @@ describe('Ereigniskarten', () => {
     for (const id in EV) {
       expect(EV[id].opts.length).toBeGreaterThanOrEqual(2);
       expect(EV[id].t).toBeTruthy();
+    }
+  });
+  it('Texte und Entscheidungen passen zur Epoche', () => {
+    game();
+    for (const id in EV) {
+      const E = EV[id];
+      for (let era = 0; era <= 4; era++) {
+        if (E.era && (era < E.era[0] || era > E.era[1])) continue;
+        // Kontext wie beim Auslösen; Platzhalter für Städte, Gebäude, Einheiten, Reiche
+        const x = { era, ctn: 'Ur', g: 10, g2: 5, k: 7, b: 'granary', u: 'warrior', o: 1 };
+        const v = eventView({ type: 'event', id, from: 0, x });
+        expect(v.t, id + ' ' + era).toBeTruthy();
+        expect(v.txt, id + ' ' + era).toBeTruthy();
+        for (const op of v.opts) expect(op.l, id + ' ' + era).toBeTruthy();
+      }
+    }
+    const pl = (era) => eventView({ type: 'event', id: 'plague', from: 0, x: { era, ctn: 'Ur', g: 10 } });
+    expect(pl(0).opts[0].l).toBe('Heiler bezahlen');
+    expect(pl(4).opts[0].l).not.toMatch(/Heiler/);
+    expect(pl(3).t).toBe('Cholera');
+    expect(eraOf(P())).toBe(0);
+  });
+  it('Ereignisse späterer Epochen kommen in der Antike nicht vor', () => {
+    game();
+    const c = P();
+    for (let k = 0; k < 400; k++) {
+      G.nextEv = 0;
+      G.lastEv = null;
+      G.offers = [];
+      G.turn = 200;
+      rollEvent(c);
+      const o = G.offers.find((x) => x.type === 'event');
+      if (o) expect(['railway', 'media']).not.toContain(o.id);
     }
   });
   it('Dürre: Speicher öffnen kostet Gold, Abwarten kostet einen Einwohner', () => {

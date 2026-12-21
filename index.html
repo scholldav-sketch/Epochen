@@ -1382,6 +1382,86 @@
         font-size: 22px;
         background: rgba(14, 35, 40, 0.7);
       }
+      .rks {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+      }
+      .rk {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+        padding: 7px 2px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--pan2);
+        color: var(--ink);
+        font: inherit;
+        min-height: 66px;
+      }
+      .rk span {
+        font-size: 18px;
+      }
+      .rk b {
+        font-size: 11.5px;
+      }
+      .rk small {
+        font-size: 10.5px;
+        color: var(--mute);
+      }
+      .rk.on {
+        border-color: var(--acc);
+        box-shadow: inset 0 0 0 1px var(--acc);
+      }
+      .rlist {
+        display: grid;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .rrow {
+        display: grid;
+        grid-template-columns: 26px 1fr auto;
+        align-items: center;
+        gap: 4px 8px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: var(--pan2);
+      }
+      .rrow.me {
+        box-shadow: inset 0 0 0 1px var(--acc);
+      }
+      .rp {
+        color: var(--mute);
+        font-weight: 700;
+      }
+      .rn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .rd {
+        flex: none;
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+      }
+      .rb {
+        grid-column: 2 / 4;
+        height: 6px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+      .rb i {
+        display: block;
+        height: 100%;
+        border-radius: 3px;
+      }
       #pass {
         position: fixed;
         inset: 0;
@@ -1475,8 +1555,9 @@
       }
       /* Titelbild: Panorama durch die Epochen, randlos; schwenkt langsam von der Frühzeit zur Moderne */
       .st .hero {
-        height: clamp(190px, 52vw, 300px);
-        margin: -32px calc(50% - 50vw) -46px;
+        /* reicht bis unter die Statusleiste des iPhones, damit oben kein dunkler Streifen bleibt */
+        height: calc(clamp(190px, 52vw, 300px) + env(safe-area-inset-top));
+        margin: calc(-32px - env(safe-area-inset-top)) calc(50% - 50vw) -46px;
         background: var(--hero) center / cover no-repeat;
         animation: heroPan 48s ease-in-out infinite alternate;
         -webkit-mask-image: linear-gradient(#000 70%, transparent);
