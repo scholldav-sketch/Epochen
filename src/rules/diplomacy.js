@@ -197,11 +197,14 @@ export function meetCheck() {
       d.met = true;
       d.since = G.turn;
       d.until = G.turn + Math.round(15 * SM());
-      if (c.id === 0 || o === 0) {
-        const x = civ(c.id === 0 ? o : c.id);
-        log(0, `Erster Kontakt mit ${x.name}! Ihr lebt im Frieden – mehr unter Diplomatie.`);
-        (G.offers = G.offers || []).push({ type: 'meet', from: x.id });
-      }
+      for (const [h, x] of [
+        [c.id, o],
+        [o, c.id],
+      ])
+        if (!civ(h).ai && !civ(h).rebel) {
+          log(h, `Erster Kontakt mit ${civ(x).name}! Ihr lebt im Frieden – mehr unter Diplomatie.`);
+          (G.offers = G.offers || []).push({ type: 'meet', from: x, to: h });
+        }
     }
   }
 }
@@ -215,7 +218,7 @@ export function declareWar(a, b, why, ally) {
   G.deals = (G.deals || []).filter((x) => !((x.a === a && x.b === b) || (x.a === b && x.b === a)));
   for (const u of G.units) if (u.civ === a || u.civ === b) u.sleep = false;
   log(a, `${civ(a).name} erklärt ${civ(b).name} den Krieg!`, met(0, a) || met(0, b) || a === 0);
-  if (b === 0) (G.offers = G.offers || []).push({ type: 'war', from: a, why });
+  if (!civ(b).ai && !civ(b).rebel) (G.offers = G.offers || []).push({ type: 'war', from: a, to: b, why });
   if (a === 0 || b === 0) hooks.snd('war');
   if (!ally)
     for (const x of G.civs) {

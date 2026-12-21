@@ -59,6 +59,7 @@ import {
 } from './backup.js';
 import { G, P, SM, citiesOf, civ, hooks, setG, unitsOf } from '../state.js';
 import { audience, dipModal } from './audience.js';
+import { passScreen } from './hotseat.js';
 import { nextUnits, render, select, toast } from './hud.js';
 import { aud, dl, modalKind, setModalKind, setUndo, undo } from './uistate.js';
 import { $, esc, fmt } from '../util.js';
@@ -597,7 +598,7 @@ export async function slotsModal(ask) {
     }<div class="slots">${list
       .map(
         (e) =>
-          `<div class="slot${G && G.gid === e.id ? ' cur' : ''}"><div class="sl"><b>${esc(e.name)}${G && G.gid === e.id ? ' <span class="tag">aktuell</span>' : ''}${e.over ? ` <span class="tag">${e.over === 'sieg' ? 'gewonnen' : 'beendet'}</span>` : ''}</b><span class="hint">Runde ${e.turn} · ${DIFF[e.diff ?? 1].n} · Tempo ${SPEED[e.speed ?? 0].n}${e.civs ? `<br>${e.civs} Völker · ${MAPTYPE[e.mtype] ? MAPTYPE[e.mtype].n : 'Kontinente'}, ${(MAPSIZE[e.msize ?? 1] || MAPSIZE[1]).n}` : ''}<br>${when(e.t)}</span></div><button class="btn pri" data-act="slotload:${e.id}">Laden</button>${
+          `<div class="slot${G && G.gid === e.id ? ' cur' : ''}"><div class="sl"><b>${esc(e.name)}${G && G.gid === e.id ? ' <span class="tag">aktuell</span>' : ''}${e.over ? ` <span class="tag">${e.over === 'sieg' ? 'gewonnen' : 'beendet'}</span>` : ''}</b><span class="hint">Runde ${e.turn} · ${DIFF[e.diff ?? 1].n} · Tempo ${SPEED[e.speed ?? 0].n}${e.civs ? `<br>${e.hum > 1 ? e.hum + ' Spieler, ' : ''}${e.civs} Völker · ${MAPTYPE[e.mtype] ? MAPTYPE[e.mtype].n : 'Kontinente'}, ${(MAPSIZE[e.msize ?? 1] || MAPSIZE[1]).n}` : ''}<br>${when(e.t)}</span></div><button class="btn pri" data-act="slotload:${e.id}">Laden</button>${
             ask === e.id
               ? `<button class="btn red" data-act="slotdel:${e.id}">Löschen?</button>`
               : `<button class="btn ic" data-act="slotask:${e.id}" aria-label="Löschen">🗑</button>`
@@ -709,6 +710,7 @@ export function startWith(g) {
   const n = nextUnits();
   select(n[0] || null);
   render();
+  if (G.hot && !G.over) passScreen();
 }
 export function refreshModal() {
   if (modalKind === 'tech') techModal();

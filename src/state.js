@@ -54,7 +54,16 @@ export function cityAt(i) {
 export function log(cid, m, imp) {
   G.log.unshift({ t: G.turn, m });
   if (G.log.length > 150) G.log.length = 150;
-  if (cid === 0 || imp) notes.push(m);
+  if (!G.hot) {
+    if (cid === 0 || imp) notes.push(m);
+    return;
+  }
+  // Hotseat: jeder Mensch bekommt seine Nachrichten; wer nicht am Zug ist, ins Postfach
+  for (const c of G.civs) {
+    if (c.ai || c.rebel || !c.alive || (c.id !== cid && !imp)) continue;
+    if (c.id === 0) notes.push(m);
+    else (c.inbox = c.inbox || []).push(m);
+  }
 }
 export function setG(v) {
   return (G = v);

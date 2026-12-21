@@ -41,7 +41,9 @@ import {
 } from './rules/diplomacy.js';
 import { buyCost, canBuy, canFound, found, itemCost, itemName, roadTurns } from './rules/economy.js';
 import { adopt, resPath } from './rules/tech.js';
-import { finishGame } from './rules/turn.js';
+import { isHuman } from './rules/hotseat.js';
+import { humanAct, humanAud, humanPeaceNo, humanPeaceYes, passOk } from './ui/hotseat.js';
+import { winFor } from './rules/turn.js';
 import {
   autoWork,
   doUp,
@@ -183,9 +185,27 @@ $('#zoom').addEventListener('click', (e) => {
     draw();
   } else zoomAt(cw / 2, ch / 2, view.z * +b.dataset.z);
 });
+// Eroberungssieg: alle Rivalen besiegt (im Hotseat auch die anderen Menschen)
+function lastStanding() {
+  return G.hot
+    ? G.civs.filter((x) => x.alive && !x.rebel).length === 1
+    : !G.civs.some((x) => x.ai && x.alive);
+}
 // Völker: Spieler und bis zu drei Gegner, je Zufall oder ein bestimmtes Volk.
 // Gegner 2 und 3 können „Kein“ sein; Gegner 1 gibt es immer.
 const pick = ['rnd', 'rnd', 'rnd', 'none'];
+// Hotseat: welche Gegner-Zeilen von Menschen gespielt werden
+const hum = [true, false, false, false];
+function humSeats() {
+  const out = [];
+  let seat = 0;
+  for (let i = 1; i < 4; i++) {
+    if (pick[i] === 'none') continue;
+    seat++;
+    if (hum[i]) out.push(seat);
+  }
+  return out;
+}
 let shown = 0; // Zeile, deren Volk die Karte zeigt
 const ROWS = ['Spieler', 'Gegner 1', 'Gegner 2', 'Gegner 3'];
 function oppList() {
@@ -210,9 +230,11 @@ function showCard() {
 }
 $('#oppP').innerHTML = ROWS.map(
   (n, i) =>
-    `<label><span>${n}</span><select data-oi="${i}">${i >= 2 ? '<option value="none">Kein</option>' : ''}<option value="rnd">Zufall</option>${PEOPLE_KEYS.map(
+    `<label><span data-ol="${i}">${n}</span><select data-oi="${i}">${i >= 2 ? '<option value="none">Kein</option>' : ''}<option value="rnd">Zufall</option>${PEOPLE_KEYS.map(
       (k) => `<option value="${k}">${PEOPLES[k].adj} – ${PEOPLES[k].L.n}</option>`,
-    ).join('')}</select></label>`,
+    ).join(
+      '',
+    )}</select>${i ? `<button type="button" class="hsw" data-hs="${i}" aria-pressed="false">🤖 KI</button>` : ''}</label>`,
 ).join('');
 function showPick() {
   $('#oppP')
@@ -221,9 +243,37 @@ function showPick() {
       s.value = pick[+s.dataset.oi];
       s.classList.toggle('off', s.value === 'none');
     });
+  // Beschriftung und KI/Mensch-Schalter
+  const any = humSeats().length > 0;
+  let pn = 1;
+  $('#oppP')
+    .querySelectorAll('[data-ol]')
+    .forEach((sp) => {
+      const i = +sp.dataset.ol;
+      if (i === 0) sp.textContent = any ? 'Spieler 1' : 'Spieler';
+      else if (hum[i] && pick[i] !== 'none') sp.textContent = `Spieler ${++pn}`;
+      else sp.textContent = `Gegner ${i}`;
+    });
+  $('#oppP')
+    .querySelectorAll('.hsw')
+    .forEach((b) => {
+      const i = +b.dataset.hs;
+      b.hidden = pick[i] === 'none';
+      b.classList.toggle('on', hum[i]);
+      b.setAttribute('aria-pressed', String(hum[i]));
+      b.textContent = hum[i] ? '👤 Mensch' : '🤖 KI';
+    });
   setOpp(oppList().length);
   showCard();
 }
+$('#oppP').addEventListener('click', (e) => {
+  const b = e.target.closest('.hsw');
+  if (!b) return;
+  e.preventDefault();
+  const i = +b.dataset.hs;
+  hum[i] = !hum[i];
+  showPick();
+});
 $('#oppP').addEventListener('change', (e) => {
   const s = e.target.closest('select');
   if (!s) return;
@@ -364,7 +414,10 @@ document.addEventListener('click', (e) => {
   const c = G && P();
   switch (a) {
     case 'new':
-      newGame(oppList().length, diff, speed, pick[0] === 'rnd' ? null : pick[0], oppList(), { ...mapOpt });
+      newGame(oppList().length, diff, speed, pick[0] === 'rnd' ? null : pick[0], oppList(), {
+        ...mapOpt,
+        hum: humSeats(),
+      });
       G.tut = { on: $('#tutChk').checked, done: {} };
       render();
       hooks.snd('click');
@@ -556,14 +609,30 @@ document.addEventListener('click', (e) => {
     }
     case 'aud':
       G.tutDip = 1;
-      audience(+arg);
+      if (isHuman(+arg)) humanAud(+arg);
+      else audience(+arg);
       break;
+    case 'passok':
+      passOk();
+      break;
+    case 'hwar':
+    case 'hpeace':
+    case 'hgift':
+      humanAct(a, +arg, +parts[2]);
+      save();
+      break;
+    case 'hpno': {
+      if (curOffer) humanPeaceNo(curOffer);
+      closeModal();
+      nextOffer();
+      break;
+    }
     case 'audm':
       audience(+arg, parts[2]);
       break;
     case 'war':
       declareWar(0, +arg);
-      G.offers = G.offers.filter((x) => x.type !== 'war');
+      G.offers = G.offers.filter((x) => !(x.type === 'war' && (x.to ?? 0) === 0));
       render();
       audience(+arg, 'main', 'Dann sprechen die Waffen! Ihr werdet das bereuen.');
       showNotes();
@@ -633,6 +702,14 @@ document.addEventListener('click', (e) => {
     }
     case 'offeryes': {
       const o = curOffer;
+      if (o && o.type === 'peace' && isHuman(o.from)) {
+        if (atWar(0, o.from)) humanPeaceYes(o);
+        closeModal();
+        render();
+        nextOffer();
+        save();
+        break;
+      }
       if (o && o.type === 'peace' && atWar(0, o.from)) {
         makePeace(0, o.from);
         const g = Math.min(o.gold, Math.max(0, civ(o.from).gold));
@@ -869,8 +946,7 @@ document.addEventListener('click', (e) => {
         closeModal();
         render();
         showNotes();
-        if (!G.civs.some((x) => x.ai && x.alive))
-          finishGame(true, 'Alle Rivalen sind besiegt. Eroberungssieg!', 'herrschaft', 0);
+        if (lastStanding()) winFor(0, 'Alle Rivalen sind besiegt. Eroberungssieg!', 'herrschaft');
         achCheck();
       }
       break;
@@ -894,9 +970,7 @@ document.addEventListener('click', (e) => {
         else select(null);
         render();
         showNotes();
-        const dead = G.civs.filter((x) => x.ai && !x.alive).length;
-        if (!G.civs.some((x) => x.ai && x.alive))
-          finishGame(true, 'Alle Rivalen sind besiegt. Eroberungssieg!', 'herrschaft', 0);
+        if (lastStanding()) winFor(0, 'Alle Rivalen sind besiegt. Eroberungssieg!', 'herrschaft');
         achCheck();
       }
       break;

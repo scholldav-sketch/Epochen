@@ -20,6 +20,7 @@ import { eventView, iniView } from '../rules/events.js';
 import { G, P, SM, citiesOf, civ } from '../state.js';
 import { attCol } from './hud.js';
 import { openModal, wImg } from './modals.js';
+import { humanOffer } from './hotseat.js';
 import { aud, curOffer, modalKind, setAud, setCurOffer, setModalKind } from './uistate.js';
 import { $, esc, fmt } from '../util.js';
 
@@ -200,6 +201,19 @@ export function dipModal() {
     ? `<div class="tree"><header><b>Euer Volk: ${pp.adj}</b><small>${pp.L.n}</small></header><p class="hint" style="margin:4px 0"><b>${pp.ab}:</b> ${pp.abd}</p></div>`
     : '';
   h += `<p class="sub">Ihr trefft andere Reiche, sobald sich Einheiten oder Grenzen nahekommen. Krieg muss erklärt werden; jeder Frieden gilt mindestens ${Math.round(10 * SM())} Runden.</p>`;
+  for (const c of G.civs.filter((x) => x.id !== 0 && !x.rebel && !x.ai)) {
+    if (!c.alive) {
+      h += `<div class="tree"><header><b>${c.name}</b><small>Mitspieler · untergegangen</small></header></div>`;
+      continue;
+    }
+    if (!met(0, c.id)) {
+      h += `<div class="tree"><header><b>Mitspieler: ${c.name}</b><small>noch kein Kontakt</small></header></div>`;
+      continue;
+    }
+    const d = dip(0, c.id);
+    h += `<div class="tree"><header><b><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${c.color};margin-right:8px"></span>${c.name}</b><small>Mitspieler</small></header>
+<p class="hint" style="margin-top:4px">${leadOf(c).n} · ${d.war ? '<b style="color:var(--bad)">Krieg</b> seit ' + (G.turn - d.since) + ' Runden' : 'Frieden' + (G.turn < d.until ? ' · Vertrag noch ' + (d.until - G.turn) + ' Runden' : '')} · ${citiesOf(c.id).length} ${citiesOf(c.id).length === 1 ? 'Stadt' : 'Städte'}</p><div class="acts"><button class="btn pri" data-act="aud:${c.id}">Audienz</button></div></div>`;
+  }
   for (const c of G.civs.filter((x) => x.ai)) {
     if (!met(0, c.id)) {
       h += `<div class="tree"><header><b>Unbekanntes Reich</b><small>noch kein Kontakt</small></header></div>`;
@@ -217,11 +231,15 @@ export function dipModal() {
   openModal('Diplomatie', h);
 }
 export function nextOffer() {
-  const o = (G.offers || []).shift();
+  // nur Angebote für den Menschen am Zug; Angebote an untergegangene Menschen verfallen
+  G.offers = (G.offers || []).filter((x) => civ(x.to ?? 0) && civ(x.to ?? 0).alive && !civ(x.to ?? 0).ai);
+  const k = G.offers.findIndex((x) => (x.to ?? 0) === 0);
+  const o = k < 0 ? null : G.offers.splice(k, 1)[0];
   setCurOffer(o || null);
   if (!o) return;
   const c = civ(o.from);
   if (!c.alive) return nextOffer();
+  if (o.from !== 0 && !c.ai && !c.rebel) return humanOffer(o);
   if (o.type === 'event') return eventCard(o);
   if (o.type === 'ruin') {
     setModalKind('offer');

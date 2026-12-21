@@ -111,7 +111,7 @@ function store(d) {
 }
 // Nach jeder Runde und bei Spielende aufrufen
 export function achCheck() {
-  if (!G) return;
+  if (!G || G.hot) return;
   if (G.civs.some((c) => c.id !== 0 && c.alive && !c.rebel && atWar(0, c.id))) G.everWar = 1;
   const d = load(),
     neu = [];

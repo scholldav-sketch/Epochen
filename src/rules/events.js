@@ -511,8 +511,10 @@ export function rollEvent(c) {
   const lv = G.opt ? G.opt.ev : 2;
   if (!lv) return;
   if (G.turn < dur(10)) return;
-  if (G.nextEv == null) G.nextEv = G.turn + dur((4 + rnd() * 6) * EVF[lv]);
-  if (G.turn < G.nextEv) return;
+  // im Hotseat hat jeder Mensch seinen eigenen Ereignis-Takt
+  const H = G.hot ? c : G;
+  if (H.nextEv == null) H.nextEv = G.turn + dur((4 + rnd() * 6) * EVF[lv]);
+  if (G.turn < H.nextEv) return;
   G.evN = G.evN || {};
   const cand = [];
   for (const id in EV) {
@@ -530,7 +532,7 @@ export function rollEvent(c) {
     }
   G.evN[sel[0]] = (G.evN[sel[0]] || 0) + 1;
   G.lastEv = sel[0];
-  G.nextEv = G.turn + dur((7 + rnd() * 5) * EVF[lv]);
+  H.nextEv = G.turn + dur((7 + rnd() * 5) * EVF[lv]);
   offer({ type: 'event', from: c.id, id: sel[0], x: ctxNames(sel[1]) });
 }
 
@@ -625,11 +627,11 @@ export function enterRuin(u, i) {
     t = 'Hinterhalt!';
     d = n ? 'Die Ruine war ein Lager von Räubern – sie greifen an!' : 'Die Ruine ist verlassen.';
   }
-  if (c.id === 0) {
+  if (!c.ai) {
     G.tutRuin = 1;
     G.ruinN = (G.ruinN || 0) + 1;
-    offer({ type: 'ruin', from: 0, k, t, d });
-    log(0, `Ruine erkundet: ${d}`);
+    offer({ type: 'ruin', from: c.id, to: c.id, k, t, d });
+    log(c.id, `Ruine erkundet: ${d}`);
   }
 }
 
@@ -650,7 +652,7 @@ function iniOptions(c, p) {
   const at = attitude(c, p).v,
     r = power(c) / power(p),
     W = INI_W[c.people] || INI_W.sumer,
-    d = dip(c.id, 0),
+    d = dip(c.id, p.id),
     out = [];
   const gd = G.diff ?? 1;
   if (r >= 1.3 && at <= 1 && G.turn >= DIFF[gd].war * SM() * 0.6)
@@ -659,30 +661,32 @@ function iniOptions(c, p) {
     (z) =>
       z.alive &&
       !z.rebel &&
-      z.id !== 0 &&
+      z.id !== p.id &&
       z.id !== c.id &&
       atWar(c.id, z.id) &&
-      met(0, z.id) &&
-      !atWar(0, z.id),
+      met(p.id, z.id) &&
+      !atWar(p.id, z.id),
   );
-  if (foes.length && at >= 0 && G.turn >= dip(0, foes[0].id).until)
+  if (foes.length && at >= 0 && G.turn >= dip(p.id, foes[0].id).until)
     out.push(['ally', W.ally * 1.5, { z: pick(foes).id, g: eg(c, 35) }]);
-  const mine = [...tradeCount(0).keys()].filter(
-    (l) => RES[l].lux && spare(0, l) > 0 && !tradeCount(c.id).get(l),
+  const mine = [...tradeCount(p.id).keys()].filter(
+    (l) => RES[l].lux && spare(p.id, l) > 0 && !tradeCount(c.id).get(l),
   );
-  const dealt = (G.deals || []).some((x) => (x.a === 0 && x.b === c.id) || (x.a === c.id && x.b === 0));
+  const dealt = (G.deals || []).some((x) => (x.a === p.id && x.b === c.id) || (x.a === c.id && x.b === p.id));
   if (mine.length && !dealt && at >= -2 && c.gold >= 20)
     out.push(['trade', W.trade, { l: pick(mine), gpt: Math.max(2, Math.round(eg(c, 2))) }]);
   if ((at >= 4 || (c.people === 'caral' && at >= 2)) && c.gold >= eg(c, 20))
     out.push(['gift', W.gift * 0.7, { g: eg(c, 20) }]);
-  const close = citiesOf(0).some((x) => citiesOf(c.id).some((y) => dist(x.i, y.i) <= 4));
+  const close = citiesOf(p.id).some((x) => citiesOf(c.id).some((y) => dist(x.i, y.i) <= 4));
   if (close && at <= 2 && !(d.prom && d.prom[c.id] > G.turn) && !(c.warnT > G.turn))
     out.push(['border', W.border, {}]);
   return out.filter((x) => x[1] > 0);
 }
 export function aiInitiative(c) {
-  const p = civ(0);
-  if (!p.alive || !met(c.id, 0) || atWar(c.id, 0)) return;
+  // Ziel: der Mensch (im Hotseat ein zufälliger bekannter Mensch ohne Krieg)
+  const ps = G.civs.filter((h) => !h.ai && !h.rebel && h.alive && met(c.id, h.id) && !atWar(c.id, h.id));
+  const p = ps[Math.floor(rnd() * ps.length)];
+  if (!p) return;
   if (G.turn < dur(12) || G.turn < (c.iniT || 0) || G.turn < (G.iniG || 0)) return;
   if ((G.offers || []).some((o) => o.from === c.id)) return;
   if (rnd() > 0.15) return;
@@ -698,7 +702,7 @@ export function aiInitiative(c) {
   c.iniT = G.turn + dur(10 + rnd() * 8);
   G.iniG = G.turn + dur(3);
   if (sel[0] === 'border') c.warnT = G.turn + dur(40);
-  offer({ type: 'ini', from: c.id, k: sel[0], x: sel[2] });
+  offer({ type: 'ini', from: c.id, to: p.id, k: sel[0], x: sel[2] });
 }
 // Text und Optionen einer Initiative für den Audienz-Bildschirm
 export function iniView(o) {

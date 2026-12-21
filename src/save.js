@@ -16,8 +16,15 @@ export function setOnSaved(fn) {
 export function slotMeta(g) {
   const c = g.civs[0],
     pp = PEOPLES[c.people];
+  // Hotseat: alle Menschen in Sitzreihenfolge
+  const hs = g.hot ? g.civs.filter((x) => !x.ai && !x.rebel).sort((a, b) => a.seat - b.seat) : [];
   return {
-    name: pp ? `${pp.adj} – ${pp.L.n}` : c.name,
+    name: hs.length
+      ? 'Hotseat: ' + hs.map((x) => (PEOPLES[x.people] ? PEOPLES[x.people].adj : x.name)).join(', ')
+      : pp
+        ? `${pp.adj} – ${pp.L.n}`
+        : c.name,
+    hum: hs.length || 1,
     turn: g.turn,
     diff: g.diff ?? 1,
     speed: g.speed ?? 0,

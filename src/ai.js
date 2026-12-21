@@ -90,6 +90,7 @@ export function aiDiplo(c) {
         (G.offers = G.offers || []).push({
           type: 'peace',
           from: c.id,
+          to: o.id,
           gold: r < 0.4 ? Math.round(40 * SM()) : 0,
         });
     } else {

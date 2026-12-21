@@ -8,10 +8,13 @@ import { happy, mkUnit, mvOf, score, upkeep } from './economy.js';
 import { polAvail } from './tech.js';
 import { placeRuins, rollEvent, victoryCheck, victoryWarnings } from './events.js';
 import { autoWork, checkAlive, explore, moveUnit, visible } from './units.js';
-import { G, P, SM, citiesOf, hooks, log, notes, setG, unitsOf } from '../state.js';
+import { G, P, SM, citiesOf, civ, hooks, log, notes, setG, setNotes, unitsOf } from '../state.js';
+import { focus, humans } from './hotseat.js';
 
 export function createGame(n, d, sp, pk, op, mo) {
   mo = mo || {};
+  // Hotseat: Plätze (1..n), die ebenfalls von Menschen gespielt werden
+  const hum = (mo.hum || []).filter((k) => k > 0 && k <= n);
   const MS = MAPSIZE[mo.size ?? 1] || MAPSIZE[1];
   d = d ?? 1;
   sp = sp ?? 1;
@@ -30,6 +33,7 @@ export function createGame(n, d, sp, pk, op, mo) {
       map: { size: mo.size ?? 1, type: mo.type || 'cont' },
       // Zufallsereignisse und Ruinen: 0 = aus/keine, 1 = selten/wenige, 2 = normal, 3 = häufig/viele
       opt: { ev: mo.ev ?? 2, ru: mo.ru ?? 2 },
+      hot: hum.length > 0,
       turn: 1,
       tiles: [],
       civs: [],
@@ -61,9 +65,10 @@ export function createGame(n, d, sp, pk, op, mo) {
         tx: d.tx,
         names: d.cn,
         ni: 0,
-        ai: k > 0,
+        seat: k,
+        ai: k > 0 && !hum.includes(k),
         alive: true,
-        gold: k ? 10 : 15,
+        gold: k > 0 && !hum.includes(k) ? 10 : 15,
         techs,
         res: null,
         resP: 0,
@@ -94,17 +99,59 @@ export function createGame(n, d, sp, pk, op, mo) {
       const fr = nbrs(s).filter((j) => !['water'].includes(G.tiles[j].t));
       if (fr[0] != null) G.units.push(mkUnit(k, 'warrior', fr[0]));
       if (fr[1] != null) G.units.push(mkUnit(k, 'scout', fr[1]));
-      if (k > 0 && DIFF[d].extra && fr[2] != null) G.units.push(mkUnit(k, 'warrior', fr[2]));
+      if (G.civs[k].ai && DIFF[d].extra && fr[2] != null) G.units.push(mkUnit(k, 'warrior', fr[2]));
     });
     placeRuins(st);
     G.seen = new Array(G.W * G.H).fill(0);
     visible();
-    log(0, 'Dein Volk sucht einen Ort für seine erste Stadt.');
+    for (const c of G.civs)
+      if (!c.ai && !c.rebel) log(c.id, 'Dein Volk sucht einen Ort für seine erste Stadt.');
     return true;
   }
   return false;
 }
 export function runTurn() {
+  worldTurn();
+  if (!G.over) humanPhase();
+}
+// Hotseat: der Mensch auf Platz 0 beendet seinen Zug. Gibt zurück, ob eine neue Runde begonnen hat.
+export function hotEnd() {
+  setNotes([]);
+  const cur = G.civs[0],
+    nx = humans().find((h) => h.seat > cur.seat);
+  if (nx) {
+    focus(nx.id);
+    visible();
+    return false;
+  }
+  let hs = humans();
+  focus(hs[0].id);
+  worldTurn();
+  if (G.over) return true;
+  for (const h of humans()) {
+    focus(h.id);
+    visible();
+    humanPhase();
+    if (G.over) return true;
+  }
+  hs = humans();
+  if (hs.length) focus(hs[0].id);
+  // Hinweise des ersten Menschen ebenfalls ins Postfach, damit sie nach der Übergabe erscheinen
+  if (notes.length) G.civs[0].inbox = (G.civs[0].inbox || []).concat(notes);
+  setNotes([]);
+  visible();
+  return true;
+}
+// Sieg eines Reiches: im Hotseat kommt ein siegreicher Mensch auf Platz 0
+export function winFor(cid, msg, how) {
+  if (G.hot && !civ(cid).ai) {
+    focus(cid);
+    return finishGame(true, `${G.civs[0].name} gewinnt: ${msg}`, how, 0);
+  }
+  return finishGame(cid === 0, cid === 0 ? msg : `${G.civs[cid].name} gewinnt: ${msg}`, how, cid);
+}
+// Die Welt zieht: KI, Rebellen, Wirtschaft aller Reiche, Verträge, Sieg, nächste Runde
+export function worldTurn() {
   for (const c of G.civs) if (c.ai && c.alive) aiTurn(c);
   rebelTurn();
   meetCheck();
@@ -116,13 +163,7 @@ export function runTurn() {
   processDeals();
   if (G.over) return;
   const vc = victoryCheck();
-  if (vc)
-    return finishGame(
-      vc.cid === 0,
-      vc.cid === 0 ? vc.msg : `${G.civs[vc.cid].name} gewinnt: ${vc.msg}`,
-      vc.how,
-      vc.cid,
-    );
+  if (vc) return winFor(vc.cid, vc.msg, vc.how);
   victoryWarnings();
   G.turn++;
   for (const u of G.units) u.mp = mvOf(u);
@@ -150,6 +191,18 @@ export function runTurn() {
         u.wtgt = null;
       }
     }
+  if (G.hot) {
+    const alive = G.civs.filter((c) => c.alive && !c.rebel);
+    if (alive.length === 1)
+      return winFor(alive[0].id, 'Alle Rivalen sind besiegt. Eroberungssieg!', 'herrschaft');
+    if (G.turn > Math.round(250 * SM())) {
+      const best = alive.reduce((b, c) => (score(c) > score(b) ? c : b), alive[0]);
+      return winFor(best.id, 'Die Zeit ist abgelaufen – entschieden wurde nach Punkten.', 'punkte');
+    }
+  }
+}
+// Was nach der Weltrunde für den Menschen auf Platz 0 geschieht
+export function humanPhase() {
   for (const u of unitsOf(0)) {
     if (u.work) continue;
     if (u.auto && UN[u.type].wk) {
@@ -167,8 +220,27 @@ export function runTurn() {
       notes.push(`${UN[u.type].n} wacht auf: Feind in der Nähe!`);
     }
   const p = P();
-  if (!citiesOf(0).length && !unitsOf(0).some((u) => u.type === 'settler'))
-    return finishGame(false, 'Dein Reich ist untergegangen.');
+  if (!citiesOf(0).length && !unitsOf(0).some((u) => u.type === 'settler')) {
+    if (!G.hot) return finishGame(false, 'Dein Reich ist untergegangen.');
+    p.alive = false;
+    G.units = G.units.filter((u) => u.civ !== 0);
+    log(0, `${p.name} ist untergegangen.`, 1);
+    if (!humans().length) return finishGame(false, 'Alle Reiche der Spieler sind untergegangen.');
+    return;
+  }
+  if (G.hot) {
+    const h = happy(p).v;
+    if (h < 0)
+      notes.push(
+        h <= -10
+          ? `Aufruhr im Reich (${h})! Kein Wachstum, Rebellen drohen.`
+          : `Dein Volk ist unzufrieden (${h}). Wachstum und Produktion sinken.`,
+      );
+    if (polAvail(p)) notes.push('Genug Kultur für eine neue Politik.');
+    meetCheck();
+    if (p.alive) rollEvent(p);
+    return;
+  }
   if (!G.civs.some((c) => c.ai && c.alive))
     return finishGame(true, 'Alle Rivalen sind besiegt. Eroberungssieg!', 'herrschaft', 0);
   if (G.turn > Math.round(250 * SM()))

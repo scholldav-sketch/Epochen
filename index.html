@@ -1382,6 +1382,72 @@
         font-size: 22px;
         background: rgba(14, 35, 40, 0.7);
       }
+      #pass {
+        position: fixed;
+        inset: 0;
+        z-index: 45;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+        background: radial-gradient(120% 80% at 50% 0%, #1d4a52 0%, #0a1b20 65%);
+        text-align: center;
+      }
+      #pass[hidden] {
+        display: none;
+      }
+      #pass .pimg {
+        width: min(260px, 70vw);
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+        border-radius: 16px;
+        border: 3px solid var(--pc, var(--acc));
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      }
+      #pass h2 {
+        margin: 6px 0 0;
+        font-size: 24px;
+      }
+      #pass p {
+        margin: 0;
+        color: var(--mute);
+        max-width: 340px;
+        line-height: 1.45;
+      }
+      #pass .btn {
+        min-width: 220px;
+        margin-top: 10px;
+      }
+      .hsw {
+        flex: none;
+        width: 104px;
+        height: 40px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--pan2);
+        color: var(--ink);
+        font: inherit;
+        font-size: 13px;
+      }
+      .hsw.on {
+        background: var(--acc);
+        border-color: var(--acc);
+        color: #1b0b06;
+        font-weight: 700;
+      }
+      .hsw[hidden] {
+        display: none;
+      }
+      .inbox {
+        margin: 0;
+        padding-left: 18px;
+        line-height: 1.45;
+      }
+      .inbox li {
+        margin: 6px 0;
+      }
       #start {
         position: fixed;
         inset: 0;
@@ -1520,6 +1586,12 @@
         flex: 1;
       }
     </style>
+    <div id="pass" hidden role="dialog" aria-modal="true" aria-labelledby="passT">
+      <img class="pimg" id="passImg" alt="" />
+      <h2 id="passT"></h2>
+      <p id="passD"></p>
+      <button class="btn pri" data-act="passok">Ich bin bereit</button>
+    </div>
     <div id="start">
       <button class="btn mute" id="muteBtn" data-act="musictog" aria-label="Musik aus">🔊</button>
       <div class="st">

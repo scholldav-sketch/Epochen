@@ -5,7 +5,8 @@ import { dist, pick } from '../hex.js';
 import { center, clampView, cv, draw, fitView, view } from '../render/canvas.js';
 import { atWar, meetCheck } from '../rules/diplomacy.js';
 import { polAvail } from '../rules/tech.js';
-import { createGame, runTurn } from '../rules/turn.js';
+import { createGame, hotEnd, runTurn } from '../rules/turn.js';
+import { passScreen } from './hotseat.js';
 import { canEnter, hostileAt, moveUnit, passable, path, visible } from '../rules/units.js';
 import { save } from '../save.js';
 import { G, P, cityAt, hooks, notes, unitAt, unitsAt } from '../state.js';
@@ -44,12 +45,20 @@ export function newGame(n, d, sp, pk, op, mo) {
   center(sel.i);
   render();
   save();
+  if (G.hot) passScreen();
 }
 export function endTurn() {
   if (G.over) return;
   setSel(null);
   setSheet({ k: 'none' });
   setUndo([]);
+  if (G.hot) {
+    hotEnd();
+    save();
+    render();
+    if (!G.over) passScreen();
+    return;
+  }
   runTurn();
   achCheck();
   save();
@@ -106,7 +115,7 @@ export function skipStop() {
   skipping = false;
 }
 export async function skipTurns(max = 30) {
-  if (skipping || G.over || mainState()[1] !== 'end') return;
+  if (skipping || G.over || G.hot || mainState()[1] !== 'end') return;
   skipping = true;
   const bar = $('#skipBar');
   bar.hidden = false;

@@ -5,7 +5,7 @@ import { dist, nbrs, ringR } from '../hex.js';
 import { dealFlows, hasRes, luxCount, met, resWhy } from './diplomacy.js';
 import { canRes, learn, techCost } from './tech.js';
 import { checkPromises } from './events.js';
-import { finishGame } from './turn.js';
+import { finishGame, winFor } from './turn.js';
 import { removeUnit } from './units.js';
 import { G, SM, citiesOf, cityAt, civ, hooks, log, rnd, unitAt, unitsOf, room } from '../state.js';
 
@@ -498,13 +498,17 @@ export function produce(ct, c, e, m) {
         const av = TE.filter((t) => canRes(c, t[0])).sort((a, b) => techCost(a[0], c) - techCost(b[0], c));
         if (av[0]) learn(c, av[0][0]);
       }
-      if (c.id === 0) {
-        (G.offers = G.offers || []).push({ type: 'wonder', from: 0, k, city: ct.name });
+      if (!c.ai) {
+        (G.offers = G.offers || []).push({ type: 'wonder', from: c.id, to: c.id, k, city: ct.name });
         hooks.snd('wonder');
       }
     }
     if (c.id === 0) log(0, `${ct.name}: ${BU[k].n} errichtet`);
     if (k === 'spaceship') {
+      if (G.hot) {
+        winFor(c.id, 'Das Raumschiff hat abgehoben. Wissenschaftssieg!', 'raumschiff');
+        return;
+      }
       finishGame(
         c.id === 0,
         c.id === 0

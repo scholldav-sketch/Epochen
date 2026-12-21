@@ -227,3 +227,19 @@ Alles in `rules/events.js`. Die Logik legt Angebote in `G.offers` ab; die Oberfl
 - `python3 tools/trace1.py bild.png name`: dasselbe für eine einzelne Figur.
 
 Die Ergebnisse der beiden Trace-Werkzeuge landen in `vec/`. Danach `src/render/unitIcons.js` neu erzeugen.
+
+## Hotseat (mehrere Spieler auf einem Gerät)
+
+Im Startbildschirm lässt sich jeder Gegner per Schalter auf „👤 Mensch“ stellen. Dann spielen bis zu vier Menschen
+abwechselnd auf einem Gerät, die übrigen Völker bleiben KI.
+
+- **Prinzip:** Das ganze Spiel geht davon aus, dass der Mensch am Zug auf Platz 0 sitzt. `src/rules/hotseat.js`
+  tauscht beim Spielerwechsel zwei Reiche vollständig (`swapCiv`: Einheiten, Städte, Gebiet, Diplomatie, Verträge,
+  Angebote, Warnungen). Jedes Reich hat dafür einen festen Sitzplatz `seat`. Im Einzelspiel wird nie getauscht.
+- **Rundenablauf:** `runTurn` ist geteilt in `worldTurn` (KI, Wirtschaft aller Reiche, Sieg, neue Runde) und
+  `humanPhase` (Befehle, Ereignisse und Hinweise für Platz 0). `hotEnd` reicht an den nächsten Menschen weiter und
+  lässt nach dem letzten die Welt ziehen.
+- **Verdeckte Information:** Jeder Mensch hat seine eigene aufgedeckte Karte (`civ.seen`) und ein Postfach
+  (`civ.inbox`), das nach „Ich bin bereit“ als Bericht erscheint. Angebote tragen den Empfänger `to`.
+- **Zwischen Menschen:** Krieg erklären, Frieden anbieten (Antwort im Zug des anderen), Gold schenken. Kein Handel.
+- Im Hotseat gibt es keine Erfolge und kein Durchspielen mehrerer Runden per langem Druck.
