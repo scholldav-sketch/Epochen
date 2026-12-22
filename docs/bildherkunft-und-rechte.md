@@ -47,11 +47,11 @@ Die Bedingungen verbieten es, KI-generierte Inhalte als von Menschen erstellt au
 | `src/assets/leaders/random.webp` | Collage für „Zufall“ | 1 | aus den neun neutralen Porträts zusammengesetzt |
 | `src/assets/hero.webp` | Panorama des Startbildschirms | 1 | verkleinert, WebP |
 | `src/assets/wonders/<wunder>.webp` | Weltwunder: Pyramiden, Koloss, Hängende Gärten, Orakel, Leuchtturm, Große Bibliothek, Großer Dom, Sternwarte, Freiheitsstatue, Großer Staudamm, Apollo-Programm (erstellt 20.12.2026) | 11 | auf 720 × 405 px verkleinert, WebP |
-| `src/render/unitIcons.js` | Einheitensymbole (Silhouetten) | 20 | aus KI-generierten Vorlagen vektorisiert (potrace) und nachbearbeitet |
+| `src/render/unitIcons.js` | Einheitensymbole (Silhouetten) | 28 | 26 aus KI-generierten Vorlagen vektorisiert (potrace) und nachbearbeitet; Galeone und Panzerschiff von Hand als Vektorpfad gezeichnet |
 
 Völker: Sumerer, Ägypter, Akkader, Indus-Kultur, Minoer, Shang, Olmeken, Hethiter, Caral.
 
-Einheiten: Krieger, Späher, Siedler, Arbeiter, Speerkämpfer, Streitwagen-Bogenschütze, Kompositbogenschütze, Schwertkämpfer, Reiter, Ritter, Katapult, Musketier, Schütze, Infanterie, Artillerie, Panzer, Galeere, Minoische Galeere, Fregatte, Zerstörer.
+Einheiten: Krieger, Späher, Siedler, Arbeiter, Speerkämpfer, Streitwagen-Bogenschütze, Kompositbogenschütze, Schwertkämpfer, Reiter, Ritter, Katapult, Musketier, Schütze, Infanterie, Kanone (früheres Artilleriesymbol), Panzer, Galeere, Minoische Galeere, Fregatte, Zerstörer. Zweite Vorlage (Dezember 2026): Spion, Händler, Kavallerie, Artillerie, Kogge, Bogenschütze. Von Hand gezeichnet: Galeone, Panzerschiff.
 
 Für jede Datei sollten das Erstellungsdatum, der verwendete Prompt und die unbearbeitete Originaldatei aufbewahrt werden (z. B. Export des ChatGPT-Verlaufs, Originaldateien in einem Ordner `originale/`).
 
