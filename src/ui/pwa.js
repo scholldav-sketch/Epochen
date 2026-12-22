@@ -18,8 +18,26 @@ const topLevel = () => {
   }
 };
 
+// iPhone als installierte Web-App: iOS meldet die Fensterhöhe um die Statusleiste zu kurz,
+// unten bliebe ein leerer Streifen. Dann gilt die echte Bildschirmhöhe.
+function fixHeight() {
+  const ios = /iphone|ipod/i.test(navigator.userAgent);
+  if (!ios || !standalone()) return;
+  const set = () => {
+    const portrait = innerHeight >= innerWidth;
+    const full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    // nur korrigieren, wenn die Lücke der Statusleiste entspricht (nicht bei offener Tastatur)
+    const gap = full - innerHeight;
+    document.documentElement.style.setProperty('--appH', gap > 0 && gap < 80 ? full + 'px' : '100%');
+  };
+  set();
+  addEventListener('resize', set);
+  addEventListener('orientationchange', () => setTimeout(set, 300));
+}
+
 export function initPwa() {
   if (native() || !topLevel()) return;
+  fixHeight();
   // Speicher als dauerhaft markieren, damit der Browser Spielstände nicht aufräumt
   try {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
