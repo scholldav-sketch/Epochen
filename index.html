@@ -1502,6 +1502,45 @@
         height: 100%;
         border-radius: 3px;
       }
+      .advb {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 3px;
+        text-align: left;
+      }
+      .advb small {
+        color: var(--mute);
+        font-weight: 400;
+        font-size: 13px;
+      }
+      .seg.wrap {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+      }
+      .vchips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .vchip {
+        min-height: 44px;
+        padding: 0 14px;
+        border-radius: 22px;
+        border: 1px solid var(--line);
+        background: var(--pan2);
+        color: var(--mute);
+        font: inherit;
+        font-size: 14px;
+      }
+      .vchip.on {
+        background: var(--acc);
+        border-color: var(--acc);
+        color: #1b0b06;
+        font-weight: 700;
+      }
       #pass {
         position: fixed;
         inset: 0;
@@ -1746,16 +1785,10 @@
           <button data-n="cont" class="on">Kontinente</button><button data-n="isl">Inseln</button
           ><button data-n="pan">Pangäa</button>
         </div>
-        <div class="lbl">Zufallsereignisse</div>
-        <div class="seg" id="evopt">
-          <button data-n="0">Aus</button><button data-n="1">Selten</button
-          ><button data-n="2" class="on">Normal</button><button data-n="3">Häufig</button>
-        </div>
-        <div class="lbl">Ruinen</div>
-        <div class="seg" id="ruopt">
-          <button data-n="0">Keine</button><button data-n="1">Wenige</button
-          ><button data-n="2" class="on">Normal</button><button data-n="3">Viele</button>
-        </div>
+        <div class="lbl">Weitere Einstellungen</div>
+        <button class="btn advb" data-act="adv">
+          <span>⚙️ Zeitalter, Ressourcen, Ereignisse, Ruinen, Siege</span><small id="advSum">Standard</small>
+        </button>
         <label
           class="lbl"
           style="

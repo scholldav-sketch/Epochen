@@ -44,7 +44,8 @@ export const MAPSIZE = [
   { n: 'Mittel', W: 18, H: 24 },
   { n: 'Groß', W: 24, H: 32 },
 ];
-export function genMap(seed, type) {
+// res: Ressourcenmenge 0 wenig, 1 normal, 2 viel
+export function genMap(seed, type, res = 1) {
   const MT = MAPTYPE[type] || MAPTYPE.pan,
     rng = mulberry(seed),
     W = G.W,
@@ -132,16 +133,16 @@ export function genMap(seed, type) {
     });
   G.tiles.forEach((T, i) => {
     if (T.t === 'water') {
-      if (rng() < 0.1 && nbrs(i).some((j) => G.tiles[j].t !== 'water')) T.r = 'fish';
+      if (rng() < [0.06, 0.1, 0.16][res] && nbrs(i).some((j) => G.tiles[j].t !== 'water')) T.r = 'fish';
       return;
     }
     const o = Object.keys(RES).filter((k) => RES[k].on.includes(T.t));
-    if (o.length && rng() < 0.16) T.r = o[Math.floor(rng() * o.length)];
+    if (o.length && rng() < [0.09, 0.16, 0.26][res]) T.r = o[Math.floor(rng() * o.length)];
   });
   for (const k of ['coal', 'oil', 'horses']) {
     let n = G.tiles.filter((T) => T.r === k).length,
       g = 0;
-    while (n < 5 && g++ < 400) {
+    while (n < [3, 5, 8][res] && g++ < 400) {
       const i = Math.floor(rng() * G.tiles.length),
         T = G.tiles[i];
       if (!T.r && RES[k].on.includes(T.t) && T.t !== 'water') {

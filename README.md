@@ -275,3 +275,12 @@ Regeln in `rules/agents.js` (Händler, Spione) und `rules/units.js` (Küstenrege
 - **Unterhalt** (`upkeepOf` in `rules/economy.js`): Gebäude ab Kosten 60 → 1 Gold, ab 120 → 2 Gold (Weltwunder frei, Ersatzgebäude einmal); Einheiten über Städte + 3 je 1 Gold. Finanzübersicht über die Goldanzeige (`finModal`).
 - **KI kauft** (`aiBuy` in `ai.js`): Über einer Rücklage von (40 + 15 × Städte) × Tempo kauft sie Bauaufträge, im Krieg zuerst Truppen – nur bei positivem Einkommen.
 - Wundersieg jetzt 8 Weltwunder. Messung Episch: ≈ 325 Runden, 1–3 Kriege und mehrere Eroberungen je Partie, Goldvorrat im Median 100–300 statt Tausenden.
+
+## Weitere Einstellungen (ab 2.3.0)
+
+Im Startbildschirm unter „Weitere Einstellungen“ (eigenes Fenster, `advModal` in `main.js`), gespeichert in `G.opt`:
+
+- **Startzeitalter** `era` 0–4: alle Technologien früherer Epochen, +60 Gold je Epoche, zweiter Siedler, Arbeiter, beste bekannte Fußtruppe statt Krieger.
+- **Ressourcen** `res` 0/1/2 (wenig/normal/viel): Häufigkeit von Land- und Fischressourcen und Mindestzahl strategischer Ressourcen in `genMap`.
+- **Zufallsereignisse** `ev` und **Ruinen** `ru` wie bisher.
+- **Siegbedingungen** `vic` = { herrschaft, kultur, wunder, raumschiff, punkte }, Standard alle an. `vicOn(k)` in `rules/events.js`; abgewählte Siege werden nicht geprüft, das Raumschiff ist dann nicht baubar, ohne Punktesieg gibt es kein Rundenlimit. Wer alle Rivalen besiegt, gewinnt immer.

@@ -1230,10 +1230,21 @@ export function capitals() {
   return G.cities.filter((ct) => ct.ocap);
 }
 // Liefert { cid, how, msg } wenn ein Reich gewonnen hat
+// Siegbedingungen, die vor dem Spiel abgewählt werden können (Standard: alle an)
+export const VICS = [
+  ['herrschaft', '⚔️ Herrschaft'],
+  ['kultur', '🎭 Kultur'],
+  ['wunder', '🏛️ Weltwunder'],
+  ['raumschiff', '🚀 Wissenschaft'],
+  ['punkte', '🏆 Punkte'],
+];
+export function vicOn(k) {
+  return !G.opt || !G.opt.vic || G.opt.vic[k] !== false;
+}
 export function victoryCheck() {
   const civs = G.civs.filter((c) => c.alive && !c.rebel);
   const caps = capitals();
-  if (caps.length >= 2 && G.turn > dur(20) && civs.every((c) => c.ni > 0)) {
+  if (vicOn('herrschaft') && caps.length >= 2 && G.turn > dur(20) && civs.every((c) => c.ni > 0)) {
     const need = capNeed();
     for (const c of civs)
       if (caps.filter((ct) => ct.civ === c.id).length >= need)
@@ -1244,9 +1255,9 @@ export function victoryCheck() {
         };
   }
   for (const c of civs) {
-    if (cultOf(c) >= cultGoal())
+    if (vicOn('kultur') && cultOf(c) >= cultGoal())
       return { cid: c.id, how: 'kultur', msg: 'Das kulturelle Erbe überstrahlt die Welt. Kultursieg!' };
-    if (wondersOf(c.id) >= VIC.wonders)
+    if (vicOn('wunder') && wondersOf(c.id) >= VIC.wonders)
       return { cid: c.id, how: 'wunder', msg: `${VIC.wonders} Weltwunder errichtet. Wundersieg!` };
   }
   return null;
@@ -1258,11 +1269,11 @@ export function victoryWarnings() {
     if (!c.ai || !c.alive) continue;
     const k1 = c.id + 'c',
       k2 = c.id + 'w';
-    if (!G.vw[k1] && cultOf(c) >= cultGoal() * 0.85) {
+    if (vicOn('kultur') && !G.vw[k1] && cultOf(c) >= cultGoal() * 0.85) {
       G.vw[k1] = 1;
       log(0, `Achtung: ${met(0, c.id) ? c.name : 'Ein unbekanntes Reich'} steht kurz vor dem Kultursieg!`, 1);
     }
-    if (!G.vw[k2] && wondersOf(c.id) >= VIC.wonders - 1) {
+    if (vicOn('wunder') && !G.vw[k2] && wondersOf(c.id) >= VIC.wonders - 1) {
       G.vw[k2] = 1;
       log(
         0,

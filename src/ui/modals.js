@@ -5,7 +5,7 @@ import { MAPSIZE, MAPTYPE } from '../map.js';
 import pkg from '../../package.json';
 import rubikLic from '@fontsource/rubik/LICENSE?raw';
 import pixLic from '@fontsource/pixelify-sans/LICENSE?raw';
-import { VIC, capNeed, capitals, cultGoal, cultOf, wondersOf } from '../rules/events.js';
+import { VIC, VICS, capNeed, capitals, cultGoal, cultOf, vicOn, wondersOf } from '../rules/events.js';
 import { musicVol, snd, sndOn, sndVolume } from '../audio.js';
 import { UICON } from '../render/unitIcons.js';
 import {
@@ -459,20 +459,21 @@ export function victoryModal() {
     };
   openModal(
     'Siegbedingungen',
-    `<p class="sub">Es gibt fünf Wege zum Sieg. Wer zuerst einen erreicht, gewinnt – auch ein Rivale.</p>
-<div class="vic"><h3>⚔️ Herrschaft</h3><p>Halte ${need} der ${caps.length} ursprünglichen Hauptstädte – oder besiege alle Rivalen. Hauptstädte können nicht niedergebrannt werden.</p>
+    `<p class="sub">${VICS.filter((v) => vicOn(v[0])).length === 5 ? 'Es gibt fünf Wege zum Sieg.' : 'In dieser Partie gelten ' + VICS.filter((v) => vicOn(v[0])).length + ' von 5 Wegen zum Sieg.'} Wer zuerst einen erreicht, gewinnt – auch ein Rivale.${vicOn('herrschaft') ? '' : ' Wer alle Rivalen besiegt, gewinnt immer.'}</p>
+<div class="vic" data-v="herrschaft"><h3>⚔️ Herrschaft</h3><p>Halte ${need} der ${caps.length} ursprünglichen Hauptstädte – oder besiege alle Rivalen. Hauptstädte können nicht niedergebrannt werden.</p>
 <p class="hint">${myCaps} von ${need} Hauptstädten in deiner Hand · ${rivals.length - alive.length} von ${rivals.length} Rivalen besiegt</p>${bar(myCaps / Math.max(1, need))}</div>
-<div class="vic"><h3>🎭 Kultur</h3><p>Sammle im Lauf der Partie ${cg} Kulturpunkte. Monumente, Tempel, Weltwunder und Politiken helfen.</p>
+<div class="vic" data-v="kultur"><h3>🎭 Kultur</h3><p>Sammle im Lauf der Partie ${cg} Kulturpunkte. Monumente, Tempel, Weltwunder und Politiken helfen.</p>
 <p class="hint">${cultOf(p)} von ${cg} Kultur${rivalBest(cultOf)}</p>${bar(cultOf(p) / cg)}</div>
-<div class="vic"><h3>🏛️ Weltwunder</h3><p>Errichte ${VIC.wonders} der ${Object.values(BU).filter((b) => b.w).length} Weltwunder. Jedes gibt es nur einmal auf der Welt.</p>
+<div class="vic" data-v="wunder"><h3>🏛️ Weltwunder</h3><p>Errichte ${VIC.wonders} der ${Object.values(BU).filter((b) => b.w).length} Weltwunder. Jedes gibt es nur einmal auf der Welt.</p>
 <p class="hint">${wondersOf(0)} von ${VIC.wonders} Weltwundern${rivalBest((c) => wondersOf(c.id))}</p>${bar(wondersOf(0) / VIC.wonders)}</div>
-<div class="vic"><h3>🚀 Wissenschaft</h3><p>Erforsche die Raumfahrt und baue das Raumschiff (nur in einer Stadt mit Forschungslabor).</p>
+<div class="vic" data-v="raumschiff"><h3>🚀 Wissenschaft</h3><p>Erforsche die Raumfahrt und baue das Raumschiff (nur in einer Stadt mit Forschungslabor).</p>
 <p class="hint">${mine} von ${total} Technologien erforscht${p.techs.space ? ' · Raumfahrt bekannt' : ''}${ships.length ? ' · Raumschiff im Bau: ' + ships.map((ct) => (ct.civ === 0 ? ct.name + ' (du)' : nm(civ(ct.civ)))).join(', ') : ''}</p>${bar(mine / total)}</div>
-<div class="vic"><h3>🏆 Punkte</h3><p>Erreicht niemand einen anderen Sieg, endet das Spiel nach Runde ${limit}. Es gewinnt das Reich mit den meisten Punkten.</p>
+<div class="vic" data-v="punkte"><h3>🏆 Punkte</h3><p>Erreicht niemand einen anderen Sieg, endet das Spiel nach Runde ${limit}. Es gewinnt das Reich mit den meisten Punkten.</p>
 <p class="hint">Runde ${G.turn} von ${limit} · ${lead ? 'du führst' : 'du liegst auf Platz ' + (rank.findIndex((x) => x[0].id === 0) + 1)}</p>${bar(G.turn / limit)}
 <table class="hp">${rank.map(([c, s]) => `<tr><td>${c.id === 0 ? c.name + ' (du)' : nm(c)}</td><td>${met(0, c.id) || c.id === 0 ? s : '?'}</td></tr>`).join('')}</table></div>
 <div class="acts"><button class="btn" data-act="mclose">Schließen</button></div>`,
   );
+  for (const [v] of VICS) if (!vicOn(v)) $('#mbody').querySelector(`[data-v="${v}"]`)?.remove();
 }
 export function menuModal() {
   setModalKind('menu');

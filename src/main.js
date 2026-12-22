@@ -42,6 +42,8 @@ import {
 import { buyCost, canBuy, canFound, found, itemCost, itemName, roadTurns } from './rules/economy.js';
 import { adopt, resPath } from './rules/tech.js';
 import { routeModal, routeSet, routeStop, spyDo, spyLeave } from './ui/agents.js';
+import { VICS } from './rules/events.js';
+import { openModal } from './ui/modals.js';
 import { rankModal } from './ui/ranking.js';
 import { isHuman } from './rules/hotseat.js';
 import {
@@ -131,6 +133,7 @@ import {
   setPendWar,
   setPinch,
   setSel,
+  setModalKind,
   setSheet,
   setUndo,
   sheet,
@@ -302,10 +305,42 @@ $('#oppP').addEventListener('focusin', (e) => {
 showPick();
 setSpeed(1);
 // Kartenoptionen
-const mapOpt = { size: 1, type: 'cont', ev: 2, ru: 2 };
+const mapOpt = {
+  size: 1,
+  type: 'cont',
+  ev: 2,
+  ru: 2,
+  era: 0,
+  res: 1,
+  vic: { herrschaft: true, kultur: true, wunder: true, raumschiff: true, punkte: true },
+};
+// Weitere Einstellungen: eigenes Fenster
+const ADV = [
+  ['era', 'Startzeitalter', ['Antike', 'Mittelalter', 'Renaissance', 'Industrie', 'Moderne'], 0],
+  ['res', 'Ressourcen', ['Wenig', 'Normal', 'Viel'], 1],
+  ['ev', 'Zufallsereignisse', ['Aus', 'Selten', 'Normal', 'Häufig'], 2],
+  ['ru', 'Ruinen', ['Keine', 'Wenige', 'Normal', 'Viele'], 2],
+];
+function advSummary() {
+  const p = ADV.filter(([k, , , d]) => mapOpt[k] !== d).map(([k, n, o]) => `${n}: ${o[mapOpt[k]]}`);
+  const off = VICS.filter(([k]) => !mapOpt.vic[k]).map(([, n]) => n.replace(/^\S+ /, ''));
+  if (off.length) p.push('ohne ' + off.join(', '));
+  $('#advSum').textContent = p.length ? p.join(' · ') : 'Standard';
+}
+function advModal() {
+  setModalKind('adv');
+  const seg = ([k, n, o]) =>
+    `<div class="lbl">${n}</div><div class="seg${o.length > 4 ? ' wrap' : ''}">${o.map((t, i) => `<button data-act="advset:${k}:${i}" class="${mapOpt[k] === i ? 'on' : ''}" aria-pressed="${mapOpt[k] === i}">${t}</button>`).join('')}</div>`;
+  openModal(
+    'Weitere Einstellungen',
+    `${seg(ADV[0])}<p class="hint">Ein späteres Zeitalter beginnt mit allem Wissen der früheren Epochen, mehr Gold, einem zweiten Siedler und einem Arbeiter.</p>${seg(ADV[1])}${seg(ADV[2])}${seg(ADV[3])}
+<div class="lbl">Siegbedingungen</div><div class="vchips">${VICS.map(([k, n]) => `<button class="vchip${mapOpt.vic[k] ? ' on' : ''}" data-act="advvic:${k}" aria-pressed="${mapOpt.vic[k]}">${n}</button>`).join('')}</div>
+<p class="hint">Abgewählte Siege zählen in dieser Partie nicht. Wer alle Rivalen besiegt, gewinnt immer. Ohne Punktesieg gibt es kein Rundenlimit.</p>
+<div class="acts"><button class="btn" data-act="advreset">Standard</button><button class="btn pri" data-act="mclose" style="flex:1">Fertig</button></div>`,
+  );
+}
 function showMapOpt() {
-  [...$('#evopt').children].forEach((x) => x.classList.toggle('on', +x.dataset.n === mapOpt.ev));
-  [...$('#ruopt').children].forEach((x) => x.classList.toggle('on', +x.dataset.n === mapOpt.ru));
+  advSummary();
   [...$('#msize').children].forEach((x) => x.classList.toggle('on', +x.dataset.n === mapOpt.size));
   [...$('#mtype').children].forEach((x) => x.classList.toggle('on', x.dataset.n === mapOpt.type));
 }
@@ -319,15 +354,6 @@ $('#mtype').addEventListener('click', (e) => {
   if (b) mapOpt.type = b.dataset.n;
   showMapOpt();
 });
-for (const [id, k] of [
-  ['#evopt', 'ev'],
-  ['#ruopt', 'ru'],
-])
-  $(id).addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (b) mapOpt[k] = +b.dataset.n;
-    showMapOpt();
-  });
 showMapOpt();
 $('#speed').addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -421,6 +447,10 @@ document.addEventListener('click', (e) => {
       'fload',
       'install',
       'update',
+      'adv',
+      'advset',
+      'advvic',
+      'advreset',
     ].includes(a)
   )
     return;
@@ -429,6 +459,7 @@ document.addEventListener('click', (e) => {
     case 'new':
       newGame(oppList().length, diff, speed, pick[0] === 'rnd' ? null : pick[0], oppList(), {
         ...mapOpt,
+        vic: { ...mapOpt.vic },
         hum: humSeats(),
       });
       G.tut = { on: $('#tutChk').checked, done: {} };
@@ -573,6 +604,25 @@ document.addEventListener('click', (e) => {
       break;
     case 'rank':
       rankModal(arg);
+      break;
+    case 'adv':
+      advModal();
+      break;
+    case 'advset':
+      mapOpt[arg] = +parts[2];
+      showMapOpt();
+      advModal();
+      break;
+    case 'advvic':
+      mapOpt.vic[arg] = !mapOpt.vic[arg];
+      showMapOpt();
+      advModal();
+      break;
+    case 'advreset':
+      Object.assign(mapOpt, { ev: 2, ru: 2, era: 0, res: 1 });
+      for (const [k] of VICS) mapOpt.vic[k] = true;
+      showMapOpt();
+      advModal();
       break;
     case 'fin':
       finModal();

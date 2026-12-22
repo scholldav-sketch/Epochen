@@ -336,6 +336,8 @@ export function whyNot(ct, k) {
   const r = resWhy(ct.civ, k);
   if (r) return r;
   if (k === 'spaceship' && !ct.blds.lab) return 'benötigt ein Forschungslabor in dieser Stadt';
+  if (k === 'spaceship' && G.opt && G.opt.vic && G.opt.vic.raumschiff === false)
+    return 'Wissenschaftssieg ist in dieser Partie abgeschaltet';
   if (BU[k] && BU[k].needB && !ct.blds[BU[k].needB]) return 'benötigt ' + BU[BU[k].needB].n;
   if (k === 'trader' && tradersOf(ct) >= routeCap(ct))
     return `alle ${routeCap(ct)} Handelswege belegt – Markt und Hafen geben je einen weiteren`;
@@ -358,6 +360,7 @@ export function canBuild(ct, k) {
   if (k === 'spaceship' && G.cities.some((x) => x.civ === c.id && x !== ct && x.build === 'spaceship'))
     return false;
   if (k === 'spaceship' && !ct.blds.lab) return false;
+  if (k === 'spaceship' && G.opt && G.opt.vic && G.opt.vic.raumschiff === false) return false;
   return true;
 }
 export function buildList(ct) {

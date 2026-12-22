@@ -1,12 +1,12 @@
 // Regeln: Spielstart, Rundenablauf, Spielende.
 import { aiTurn, rebelTurn } from '../ai.js';
-import { DIFF, IMP, PEOPLES, PEOPLE_KEYS, RES, UN } from '../data.js';
+import { DIFF, IMP, LINES, PEOPLES, PEOPLE_KEYS, RES, TE, UN } from '../data.js';
 import { dist, nbrs } from '../hex.js';
 import { genMap, pickStarts, MAPSIZE } from '../map.js';
 import { isEnemy, meetCheck, processDeals } from './diplomacy.js';
 import { happy, mkUnit, mvOf, score, upkeep } from './economy.js';
 import { polAvail } from './tech.js';
-import { placeRuins, rollEvent, victoryCheck, victoryWarnings } from './events.js';
+import { placeRuins, rollEvent, vicOn, victoryCheck, victoryWarnings } from './events.js';
 import { autoWork, checkAlive, explore, moveUnit, visible } from './units.js';
 import { G, P, SM, citiesOf, civ, hooks, log, notes, setG, setNotes, unitsOf } from '../state.js';
 import { focus, humans } from './hotseat.js';
@@ -33,7 +33,8 @@ export function createGame(n, d, sp, pk, op, mo) {
       H: MS.H,
       map: { size: mo.size ?? 1, type: mo.type || 'cont' },
       // Zufallsereignisse und Ruinen: 0 = aus/keine, 1 = selten/wenige, 2 = normal, 3 = häufig/viele
-      opt: { ev: mo.ev ?? 2, ru: mo.ru ?? 2 },
+      // vic: Siegbedingungen an/aus; era: Startzeitalter (0–4); res: Ressourcen 0 wenig, 1 normal, 2 viel
+      opt: { ev: mo.ev ?? 2, ru: mo.ru ?? 2, vic: mo.vic || null, era: mo.era || 0, res: mo.res ?? 1 },
       hot: hum.length > 0,
       turn: 1,
       tiles: [],
@@ -51,13 +52,15 @@ export function createGame(n, d, sp, pk, op, mo) {
       offers: [],
       wonders: {},
     });
-    genMap(Math.floor(Math.random() * 1e9), mo.type || 'cont');
+    genMap(Math.floor(Math.random() * 1e9), mo.type || 'cont', mo.res ?? 1);
     const st = pickStarts(n + 1);
     if (st.length < n + 1) continue;
     for (let k = 0; k <= n; k++) {
       const d = PEOPLES[picks[k]],
         techs = { agri: 1 };
       for (const t of d.start || []) techs[t] = 1;
+      // späteres Startzeitalter: alles Wissen der früheren Epochen
+      for (const t of TE) if (t[2] < (mo.era || 0)) techs[t[0]] = 1;
       G.civs.push({
         id: k,
         people: picks[k],
@@ -69,7 +72,7 @@ export function createGame(n, d, sp, pk, op, mo) {
         seat: k,
         ai: k > 0 && !hum.includes(k),
         alive: true,
-        gold: k > 0 && !hum.includes(k) ? 10 : 15,
+        gold: (k > 0 && !hum.includes(k) ? 10 : 15) + 60 * (mo.era || 0),
         techs,
         res: null,
         resP: 0,
@@ -95,12 +98,18 @@ export function createGame(n, d, sp, pk, op, mo) {
       gold: 0,
     });
     G.reb = n + 1;
+    const era = mo.era || 0;
     st.forEach((s, k) => {
       G.units.push(mkUnit(k, 'settler', s));
       const fr = nbrs(s).filter((j) => !['water'].includes(G.tiles[j].t));
-      if (fr[0] != null) G.units.push(mkUnit(k, 'warrior', fr[0]));
+      // beste Fußtruppe, die das Reich zu Beginn kennt
+      const foot = LINES[0].filter((u) => !UN[u].t || G.civs[k].techs[UN[u].t]).pop() || 'warrior';
+      if (fr[0] != null) G.units.push(mkUnit(k, era ? foot : 'warrior', fr[0]));
+      if (era && fr[3] != null) G.units.push(mkUnit(k, 'settler', fr[3]));
+      if (era && fr[4] != null) G.units.push(mkUnit(k, 'worker', fr[4]));
       if (fr[1] != null) G.units.push(mkUnit(k, 'scout', fr[1]));
-      if (G.civs[k].ai && DIFF[d].extra && fr[2] != null) G.units.push(mkUnit(k, 'warrior', fr[2]));
+      if (G.civs[k].ai && DIFF[d].extra && fr[2] != null)
+        G.units.push(mkUnit(k, era ? foot : 'warrior', fr[2]));
     });
     placeRuins(st);
     G.seen = new Array(G.W * G.H).fill(0);
@@ -196,7 +205,7 @@ export function worldTurn() {
     const alive = G.civs.filter((c) => c.alive && !c.rebel);
     if (alive.length === 1)
       return winFor(alive[0].id, 'Alle Rivalen sind besiegt. Eroberungssieg!', 'herrschaft');
-    if (G.turn > Math.round(250 * SM())) {
+    if (vicOn('punkte') && G.turn > Math.round(250 * SM())) {
       const best = alive.reduce((b, c) => (score(c) > score(b) ? c : b), alive[0]);
       return winFor(best.id, 'Die Zeit ist abgelaufen – entschieden wurde nach Punkten.', 'punkte');
     }
@@ -251,7 +260,7 @@ export function humanPhase() {
   }
   if (!G.civs.some((c) => c.ai && c.alive))
     return finishGame(true, 'Alle Rivalen sind besiegt. Eroberungssieg!', 'herrschaft', 0);
-  if (G.turn > Math.round(250 * SM()))
+  if (vicOn('punkte') && G.turn > Math.round(250 * SM()))
     return finishGame(
       score(p) >= Math.max(...G.civs.filter((c) => c.ai && c.alive).map(score)),
       'Die Zeit ist abgelaufen – entschieden wird nach Punkten.',
