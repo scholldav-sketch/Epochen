@@ -7,6 +7,7 @@ import { canRes, learn, techCost } from './tech.js';
 import { checkPromises } from './events.js';
 import { finishGame, winFor } from './turn.js';
 import { removeUnit } from './units.js';
+import { routeCap, tradersOf } from './agents.js';
 import { G, SM, citiesOf, cityAt, civ, hooks, log, rnd, unitAt, unitsOf, room } from '../state.js';
 
 export function resVis(r, cid) {
@@ -308,6 +309,8 @@ export function whyNot(ct, k) {
   const r = resWhy(ct.civ, k);
   if (r) return r;
   if (k === 'spaceship' && !ct.blds.lab) return 'benötigt ein Forschungslabor in dieser Stadt';
+  if (k === 'trader' && tradersOf(ct) >= routeCap(ct))
+    return `alle ${routeCap(ct)} Handelswege belegt – Markt und Hafen geben je einen weiteren`;
   return '';
 }
 export function canBuild(ct, k) {
@@ -315,6 +318,7 @@ export function canBuild(ct, k) {
   if (k === 'wealth') return true;
   if (notForCiv(c, k)) return false;
   if (resWhy(c.id, k)) return false;
+  if (k === 'trader' && tradersOf(ct) >= routeCap(ct)) return false;
   if (UN[k]) return (!UN[k].t || !!c.techs[UN[k].t]) && (!UN[k].naval || coastal(ct));
   const b = BU[k];
   if (!b || ct.blds[k]) return false;
@@ -352,6 +356,8 @@ export function buildList(ct) {
     'settler',
     'worker',
     'scout',
+    ...(c.techs.currency ? ['trader'] : []),
+    ...(c.techs.writing ? ['spy'] : []),
     ...mil,
     ...bl.filter((k) => !BU[k].w),
     ...bl.filter((k) => BU[k].w),
@@ -385,8 +391,19 @@ export function suggest(ct) {
   )
     return 'worker';
   if (cs.length < (c.ai ? 6 : 5) && settlers < 1 && ct.pop >= 2 && h >= 0) return 'settler';
+  // Händler und Spione der KI
+  if (c.ai && !c.war && cs.length >= 2 && rnd() < 0.08 && canBuild(ct, 'trader')) return 'trader';
+  if (
+    c.ai &&
+    cs.length >= 3 &&
+    rnd() < 0.06 &&
+    canBuild(ct, 'spy') &&
+    unitsOf(c.id).filter((u) => UN[u.type].spy).length < Math.ceil(cs.length / 4) &&
+    G.civs.some((o) => o.id !== c.id && o.alive && !o.rebel && met(c.id, o.id))
+  )
+    return 'spy';
   if (c.ai && c.war && coastal(ct) && rnd() < 0.12) {
-    const nv = ['destroyer', 'frigate'].find((k) => canBuild(ct, k));
+    const nv = ['destroyer', 'frigate', 'cog'].find((k) => canBuild(ct, k));
     if (nv) return nv;
   }
   if (c.ai && !c.war && rnd() < 0.25) {
@@ -421,6 +438,7 @@ export function suggest(ct) {
   return c.ai ? bm : 'wealth';
 }
 export function spotFor(ct, k) {
+  if (UN[k] && UN[k].ghost) return ct.i;
   if (UN[k] && UN[k].naval) {
     for (const n of nbrs(ct.i)) if (G.tiles[n].t === 'water' && room(n, ct.civ)) return n;
     return -1;
@@ -480,7 +498,9 @@ export function produce(ct, c, e, m) {
     if (sp < 0) return;
     ct.prodP -= cost;
     if (k === 'settler') ct.pop--;
-    G.units.push(mkUnit(c.id, k, sp));
+    const nu = mkUnit(c.id, k, sp);
+    if (UN[k].trade) nu.home = ct.id;
+    G.units.push(nu);
     if (c.id === 0) hooks.snd('built');
     if (c.id === 0) log(0, `${ct.name}: ${UN[k].n} fertig`);
     if (c.ai) ct.build = suggest(ct);

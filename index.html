@@ -138,6 +138,42 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      #selGlow {
+        position: absolute;
+        left: 0;
+        top: 0;
+        border-radius: 50%;
+        pointer-events: none;
+        border: 3px solid #fff;
+        box-shadow:
+          0 0 0 2px var(--gc, #fff),
+          0 0 14px 4px var(--gc, #fff);
+        animation: selPulse 1.3s ease-in-out infinite;
+        will-change: opacity;
+      }
+      #selGlow[hidden] {
+        display: none;
+      }
+      @keyframes selPulse {
+        0%,
+        100% {
+          opacity: 1;
+          box-shadow:
+            0 0 0 2px var(--gc, #fff),
+            0 0 10px 3px var(--gc, #fff);
+        }
+        50% {
+          opacity: 0.75;
+          box-shadow:
+            0 0 0 5px var(--gc, #fff),
+            0 0 22px 9px var(--gc, #fff);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #selGlow {
+          animation: none;
+        }
+      }
       #mapwrap {
         position: relative;
         overflow: hidden;
@@ -207,6 +243,7 @@
       <header id="top"></header>
       <div id="mapwrap">
         <canvas id="map"></canvas>
+        <div id="selGlow" hidden aria-hidden="true"></div>
         <div id="toast"></div>
         <button id="skipBar" hidden data-act="skipstop">Runden laufen …</button>
         <button id="updBar" hidden>Neue Version verfügbar – tippen zum Aktualisieren</button>

@@ -6,7 +6,7 @@ import { UICON } from './unitIcons.js';
 import { resVis } from '../rules/economy.js';
 import { defender, isRoad, path, visible } from '../rules/units.js';
 import { G, cityAt, civ } from '../state.js';
-import { hl, sel } from '../ui/uistate.js';
+import { hl, sel, sheet } from '../ui/uistate.js';
 import { $ } from '../util.js';
 
 export const P2 = {};
@@ -63,6 +63,75 @@ export function center(i) {
   view.x = x - cw / 2 / view.z;
   view.y = y - ch / 2 / view.z;
   clampView();
+}
+// sanft zu einem Feld gleiten
+let panId = 0;
+export function panTo(i) {
+  const [x, y] = hxy(i),
+    fx = view.x,
+    fy = view.y;
+  view.x = x - cw / 2 / view.z;
+  view.y = y - ch / 2 / view.z;
+  clampView();
+  const tx = view.x,
+    ty = view.y;
+  view.x = fx;
+  view.y = fy;
+  const id = ++panId,
+    t0 = performance.now();
+  const step = (t) => {
+    if (id !== panId) return;
+    const k = Math.min(1, (t - t0) / 300),
+      e = 1 - Math.pow(1 - k, 3);
+    view.x = fx + (tx - fx) * e;
+    view.y = fy + (ty - fy) * e;
+    draw();
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+// Feld in die Mitte holen, wenn es außerhalb des inneren Bereichs liegt (m = Randanteil)
+export function focusOn(i, m = 0.25) {
+  if (!cw || i == null || i < 0) return;
+  const [x, y] = hxy(i),
+    sx = (x - view.x) * view.z,
+    sy = (y - view.y) * view.z;
+  if (sx < cw * m || sx > cw * (1 - m) || sy < ch * m || sy > ch * (1 - m)) panTo(i);
+}
+// pulsierender Leuchtring über der Auswahl (HTML-Element, damit die Karte nicht ständig neu gezeichnet wird)
+function placeGlow() {
+  const el = $('#selGlow');
+  if (!el) return;
+  let i = -1,
+    r = 0,
+    ox = 0,
+    oy = 0;
+  if (sel && sel.civ === 0) {
+    i = sel.i;
+    const sm = !!cityAt(i) && sel.in == null;
+    r = (sm ? R * 0.36 : R * 0.5) + 5;
+    ox = sm ? R * 0.44 : 0;
+    oy = sm ? -R * 0.42 : 0;
+    if (sel.in != null) r = R * 0.85;
+  } else if (sheet && sheet.k === 'city') {
+    const ct = G.cities.find((c) => c.id === sheet.id);
+    if (ct) {
+      i = ct.i;
+      r = R * 0.85;
+    }
+  }
+  if (i < 0) {
+    el.hidden = true;
+    return;
+  }
+  const [px, py] = hxy(i),
+    sx = (px + ox - view.x) * view.z,
+    sy = (py + oy - view.y) * view.z,
+    d = 2 * r * view.z;
+  el.hidden = false;
+  el.style.width = el.style.height = d + 'px';
+  el.style.transform = `translate(${sx - d / 2}px, ${sy - d / 2}px)`;
+  el.style.setProperty('--gc', civ(0).color);
 }
 export function hexPath(px, py, r) {
   cx.beginPath();
@@ -280,7 +349,8 @@ export function drawUnit(u, px, py, small) {
   cx.fill();
   cx.save();
   cx.clip();
-  const ip = iconPath(u.type);
+  // Händler auf dem Wasser reisen per Schiff
+  const ip = iconPath(UN[u.type].trade && G.tiles[u.i].t === 'water' ? 'cog' : u.type);
   if (ip) {
     cx.translate(x - r, y - r);
     cx.scale(r / 50, r / 50);
@@ -602,7 +672,7 @@ export function draw() {
   // Pro Feld nur die oberste Einheit zeichnen: die ausgewählte, sonst der Verteidiger; dazu die Stapelgröße
   const stacks = new Map();
   for (const u of G.units) {
-    if (!v[u.i] || u.ship != null) continue;
+    if (!v[u.i] || u.ship != null || u.in != null) continue;
     if (!stacks.has(u.i)) stacks.set(u.i, []);
     stacks.get(u.i).push(u);
   }
@@ -613,6 +683,30 @@ export function draw() {
     if (us.length > 1) drawStackBack(top, px, py, small);
     drawUnit(top, px, py, small);
     if (us.length > 1) stackBadge(us.length, px, py, small);
+  }
+  // eigene Spione in fremden Städten: kleines Abzeichen an der Stadt
+  for (const u of G.units) {
+    if (u.civ !== 0 || u.in == null || !v[u.i]) continue;
+    const [px, py] = hxy(u.i),
+      x = px - R * 0.5,
+      y = py - R * 0.45,
+      r = R * 0.26;
+    cx.beginPath();
+    cx.arc(x, y, r, 0, 7);
+    cx.fillStyle = '#10242a';
+    cx.fill();
+    cx.lineWidth = 2;
+    cx.strokeStyle = civ(0).color;
+    cx.stroke();
+    const ip = iconPath('spy');
+    if (ip) {
+      cx.save();
+      cx.translate(x - r, y - r);
+      cx.scale(r / 50, r / 50);
+      cx.fillStyle = '#fff';
+      cx.fill(ip);
+      cx.restore();
+    }
   }
   if (hl && hl.prob)
     for (const [i, w] of hl.prob) {
@@ -644,4 +738,5 @@ export function draw() {
     drawAnims();
     if (!animRun) requestAnimationFrame(animLoop);
   }
+  placeGlow();
 }

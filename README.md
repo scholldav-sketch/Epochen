@@ -248,3 +248,12 @@ abwechselnd auf einem Gerät, die übrigen Völker bleiben KI.
 ## Übersicht
 
 `ui/ranking.js`: Rangliste aller lebenden Reiche nach Punkten, Militär (`power`), Kultur (`cultT`), Gold, Forschung, Städten, Einwohnern und Weltwundern. Erreichbar über die Rundenanzeige oben links (📊) und im Menü. Reiche ohne Kontakt erscheinen als „Unbekanntes Reich“.
+
+## Schiffe, Händler und Spione
+
+Regeln in `rules/agents.js` (Händler, Spione) und `rules/units.js` (Küstenregel), Oberfläche in `ui/agents.js`.
+
+- **Küstenschiffe:** `UN.galley.coast = 2` – `landDist(i)` (einmal je Karte per Breitensuche) muss ≤ 2 sein, also höchstens ein Wasserfeld zwischen Schiff und Land. Die **Kogge** (`cog`, Technologie *Navigation*) fährt frei; Reihe Galeere → Kogge → Fregatte → Zerstörer.
+- **Händler** (`trader`, *Währung*, `ghost`: zählt nicht zum Stapel): Heimatstadt `u.home`, Weg `u.route = { to, back, y }`. `tradeOptions` sucht erreichbare Partnerstädte (eigene oder bekannte ohne Krieg), `tradePath` rechnet Land- und Seewege (an und von Bord nur in Städten; Wasser mit Seefahrt nur an der Küste, mit Navigation überall). `tradeTurn` zieht den Händler und zahlt bei Ankunft: Gold für den Besitzer, bei fremden Städten auch für den Partner und etwas Forschung; auf dem Rückweg die Hälfte. Auf hoher See 2 % Sturmgefahr pro Runde. Krieg beendet den Weg; Feinde plündern Händler (`attack`). Handelswege je Stadt: `routeCap` = 1 + Markt + Hafen.
+- **Spione** (`spy`, *Schrift*, `ghost`): Ziehen in eine fremde Stadt → `infiltrate`, dann `u.in` = Stadt (nicht auf der Karte, `unitAt`/`unitsAt` überspringen sie). `u.t` zählt die Runden; `spyActs` gibt Aktionen nach Dauer frei (Auskundschaften 0, Gold 2, Sabotage 3, Unruhe 4, Technologie 6). `catchChance` steigt mit der Zeit und mit eigenen Spionen auf Abwehr (`u.guard`). Nach einer Aktion kehrt der Spion heim (`exfiltrate`); entdeckt wird er entfernt, die KI ist verärgert (`addAtt`).
+- **Auswahl:** Eine neu gewählte Einheit oder Stadt gleitet in die Kartenmitte (`focusOn`/`panTo` in `render/canvas.js`), ein pulsierender Ring (`#selGlow`) hebt sie hervor.

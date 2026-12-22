@@ -4,7 +4,7 @@ import { validSite } from '../ai.js';
 import { BU, ERAS, FOC, FOCN, ICON, ICONF, IMP, RES, TD, TE, TER, UN } from '../data.js';
 import { dist, ringR } from '../hex.js';
 import { siteScore } from '../map.js';
-import { draw } from '../render/canvas.js';
+import { draw, focusOn } from '../render/canvas.js';
 import { atWar, met, resWhy } from '../rules/diplomacy.js';
 import {
   buildList,
@@ -43,6 +43,7 @@ import {
   defender,
 } from '../rules/units.js';
 import { G, P, citiesOf, cityAt, civ, notes, setNotes, unitAt, unitsOf, unitsAt, STACK } from '../state.js';
+import { agentSheet } from './agents.js';
 import { renderTip } from './tutorial.js';
 import { hl, sel, setHl, setSel, setSheet, sheet, undo } from './uistate.js';
 import { $, esc, fmt, mpf } from '../util.js';
@@ -95,6 +96,9 @@ export function nextUnits() {
       u.goto == null &&
       !u.auto &&
       !u.work &&
+      !u.route &&
+      u.in == null &&
+      !u.guard &&
       u.skip !== G.turn,
   );
 }
@@ -137,7 +141,7 @@ export function renderSheet() {
       acts = [],
       why = u.type === 'settler' ? canFound(u) : null,
       T = G.tiles[u.i];
-    if (undo.length && undo[undo.length - 1].u === u)
+    if (undo.length && undo[undo.length - 1].u === u && u.in == null)
       acts.push(`<button class="btn" data-act="undo">↶ Zug zurück</button>`);
     if (u.type === 'settler')
       acts.push(`<button class="btn pri" data-act="found" ${why ? 'disabled' : ''}>Stadt gründen</button>`);
@@ -183,13 +187,14 @@ export function renderSheet() {
       acts.push(
         `<button class="btn ${u.auto ? '' : 'pri'}" data-act="autowork">${u.auto ? 'Automatik beenden' : 'Automatisch ausbauen'}</button>`,
       );
-    if (!d.s || u.type === 'scout' || d.naval)
+    if ((!d.s || u.type === 'scout' || d.naval) && u.in == null && !u.route)
       acts.push(`<button class="btn" data-act="sleep">${u.sleep ? 'Aufwecken' : 'Schlafen'}</button>`);
     acts.push(`<button class="btn" data-act="skip">Warten</button>`);
     if (u.goto != null) acts.push(`<button class="btn" data-act="cancelgo">Ziel löschen</button>`);
     if (ct && ct.civ === 0) acts.push(`<button class="btn" data-act="opencity">Stadt öffnen</button>`);
     acts.push(`<button class="btn" data-act="disband">Auflösen</button>`);
     const hs = [];
+    agentSheet(u, acts, hs);
     if (why) hs.push(why + '.');
     if (u.type === 'settler' && hl && hl.sites && hl.sites.length)
       hs.push(
@@ -197,7 +202,8 @@ export function renderSheet() {
           ? 'Du stehst auf dem besten Platz in der Nähe.'
           : 'Goldene Sterne: empfohlene Stadtplätze (viel Nahrung, Produktion, Luxusgüter).',
       );
-    hs.push(u.mp > 0 ? 'Tippe ein helles Feld zum Ziehen.' : 'Keine Bewegung mehr in dieser Runde.');
+    if (u.in == null && !u.route)
+      hs.push(u.mp > 0 ? 'Tippe ein helles Feld zum Ziehen.' : 'Keine Bewegung mehr in dieser Runde.');
     if (hl && hl.at.size) hs.push('Zahlen über Gegnern: deine Siegchance.');
     if (up && up.why) hs.push('Aufrüsten: ' + up.why + '.');
     if (iwhy) hs.push('Ausbau: ' + iwhy + '.');
@@ -220,6 +226,10 @@ export function renderSheet() {
       );
     if (d.naval && d.s > 4)
       hs.push('Kann Schiffe und Küstenstädte angreifen; eingenommen werden Städte von Landtruppen.');
+    if (d.coast)
+      hs.push(
+        'Küstenschiff: höchstens ein Wasserfeld zwischen Schiff und Land. Aufs offene Meer geht es erst mit der Kogge (Navigation).',
+      );
     if (u.ship != null) hs.push('An Bord: Tippe ein angrenzendes Landfeld zum Ausladen.');
     h = `<div class="sh-h"><span class="uic" style="color:${civ(u.civ).color};--icon-fg:${civ(u.civ).tx}">${isvg(u.type, 36)}</span><div><h2>${d.n}</h2><span>${d.s ? 'Stärke ' + d.s + ' · ' : ''}Bewegung ${mpf(u.mp)}/${d.mv} · ${u.hp} LP${T.road ? ' · auf Straße' : ''}</span></div>${X_}</div><div class="acts">${acts.join('')}</div><p class="hint">${hs.join(' ')}</p>${stackRow(u)}`;
   } else if (sheet.k === 'atk' && sel) {
@@ -369,6 +379,7 @@ function stackRow(u) {
     )
     .join('')}</div></div>`;
 }
+let lastFocus = null;
 export function render() {
   if (!G) return;
   renderTip();
@@ -383,6 +394,11 @@ export function render() {
       }
     }
   } else setHl(null);
+  // Auswahl in die Mitte holen: neue Auswahl, wenn sie nicht mittig liegt; sonst nur, wenn sie an den Rand gerät
+  const fk = sel ? 'u' + sel.id : sheet.k === 'city' ? 'c' + sheet.id : null,
+    fi = sel ? sel.i : sheet.k === 'city' ? (G.cities.find((c) => c.id === sheet.id) || {}).i : null;
+  if (fk && fi != null) focusOn(fi, fk !== lastFocus ? 0.25 : 0.12);
+  lastFocus = fk;
   draw();
   topbar();
   renderSheet();

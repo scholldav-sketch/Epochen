@@ -15,6 +15,7 @@ import {
   spare,
   tradeCount,
 } from './rules/diplomacy.js';
+import { setRoute, spyAct, spyActs, spyTurn, tradeOptions, tradeTurn } from './rules/agents.js';
 import { bestMil, canFound, coastal, found, mkUnit, suggest } from './rules/economy.js';
 import { adopt, allPols, canRes, polCost, polInfo, polOpen, techCost } from './rules/tech.js';
 import {
@@ -303,8 +304,51 @@ function groupMarch(c, u, tg) {
   }
   for (const x of grp) moveUnit(x, dest, false);
 }
+// Händler: besten Handelsweg wählen und pendeln
+function aiTrader(c, u) {
+  if (!u.route) {
+    const o = tradeOptions(u);
+    if (!o.length || !setRoute(u, o[0].ct.id)) return;
+  }
+  tradeTurn(u);
+}
+// Spion: Stadt eines Reiches mit mehr Wissen unterwandern, warten, dann zuschlagen
+function aiSpy(c, u) {
+  if (u.in != null) {
+    spyTurn(u);
+    if (!G.units.includes(u) || u.in == null) return;
+    const acts = spyActs(u),
+      ok = (k) => acts.find((a) => a.k === k && a.ok);
+    const ct = G.cities.find((x) => x.id === u.in),
+      o = civ(ct.civ);
+    if (ok('tech')) spyAct(u, 'tech');
+    else if (u.t >= 3 && o.gold > 80 && rnd() < 0.35) spyAct(u, 'gold');
+    else if (u.t >= 9) spyAct(u, ok('gold') && o.gold > 30 ? 'gold' : 'sab');
+    return;
+  }
+  const tg = G.cities.find((x) => x.id === u.tgt);
+  if (!tg || tg.civ === c.id || civ(tg.civ).rebel) {
+    const cs = G.cities
+      .filter((x) => x.civ !== c.id && !civ(x.civ).rebel && met(c.id, x.civ))
+      .map((x) => ({
+        x,
+        v:
+          Object.keys(civ(x.civ).techs).filter((k) => !c.techs[k]).length * 3 -
+          dist(x.i, u.i) * 0.4 +
+          (civ(x.civ).ai ? 0 : 2),
+      }))
+      .sort((a, b) => b.v - a.v);
+    if (!cs.length) return;
+    u.tgt = cs[0].x.id;
+  }
+  const t2 = G.cities.find((x) => x.id === u.tgt);
+  moveUnit(u, t2.i, false);
+  if (u.goto == null && u.in == null && u.i !== t2.i) u.tgt = null;
+}
 export function aiUnit(c, u) {
   if (u.gt === G.turn) return;
+  if (UN[u.type].trade) return aiTrader(c, u);
+  if (UN[u.type].spy) return aiSpy(c, u);
   if (u.type === 'settler') return aiSettler(c, u);
   if (UN[u.type].wk) {
     autoWork(u);

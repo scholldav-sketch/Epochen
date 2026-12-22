@@ -10,6 +10,7 @@ import { placeRuins, rollEvent, victoryCheck, victoryWarnings } from './events.j
 import { autoWork, checkAlive, explore, moveUnit, visible } from './units.js';
 import { G, P, SM, citiesOf, civ, hooks, log, notes, setG, setNotes, unitsOf } from '../state.js';
 import { focus, humans } from './hotseat.js';
+import { spyTurn, tradeTurn } from './agents.js';
 
 export function createGame(n, d, sp, pk, op, mo) {
   mo = mo || {};
@@ -203,8 +204,15 @@ export function worldTurn() {
 }
 // Was nach der Weltrunde für den Menschen auf Platz 0 geschieht
 export function humanPhase() {
+  // Händler ziehen ihre Wege, Spione warten in fremden Städten
+  let tg = 0;
   for (const u of unitsOf(0)) {
-    if (u.work) continue;
+    if (u.route) tg += tradeTurn(u);
+    else if (u.in != null) spyTurn(u);
+  }
+  if (tg) notes.push(`Handel: +${tg} Gold`);
+  for (const u of unitsOf(0)) {
+    if (u.work || u.route || u.in != null) continue;
     if (u.auto && UN[u.type].wk) {
       autoWork(u);
       visible();

@@ -1,5 +1,5 @@
 // Spielzustand G, Ereignis-Hooks und Zugriffsfunktionen.
-import { SPEED } from './data.js';
+import { SPEED, UN } from './data.js';
 
 export function SM() {
   return SPEED[G.speed ?? 0].m;
@@ -15,6 +15,10 @@ export const hooks = {
 export let G = null;
 export let notes = [];
 export let rnd = Math.random;
+// für Tests: Zufall festlegen
+export function setRnd(f) {
+  rnd = f || Math.random;
+}
 export function idx(x, y) {
   return y * G.W + x;
 }
@@ -36,16 +40,18 @@ export function citiesOf(id) {
 export function unitsOf(id) {
   return G.units.filter((u) => u.civ === id);
 }
+// Spione in einer fremden Stadt (u.in = Stadt) stehen nicht auf der Karte
 export function unitAt(i) {
-  return G.units.find((u) => u.i === i && u.ship == null);
+  return G.units.find((u) => u.i === i && u.ship == null && u.in == null);
 }
 // Stapel: bis zu STACK Einheiten desselben Reiches pro Feld (eingeschiffte zählen nicht)
 export const STACK = 5;
 export function unitsAt(i) {
-  return G.units.filter((u) => u.i === i && u.ship == null);
+  return G.units.filter((u) => u.i === i && u.ship == null && u.in == null);
 }
+// Händler und Spione (ghost) zählen nicht und blockieren niemanden
 export function room(i, cid, except) {
-  const us = unitsAt(i).filter((u) => u !== except);
+  const us = unitsAt(i).filter((u) => u !== except && !UN[u.type].ghost);
   return us.length < STACK && us.every((u) => u.civ === cid);
 }
 export function cityAt(i) {

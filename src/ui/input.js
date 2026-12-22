@@ -7,7 +7,7 @@ import { atWar, meetCheck } from '../rules/diplomacy.js';
 import { polAvail } from '../rules/tech.js';
 import { createGame, hotEnd, runTurn } from '../rules/turn.js';
 import { passScreen } from './hotseat.js';
-import { canEnter, hostileAt, moveUnit, passable, path, visible } from '../rules/units.js';
+import { canEnter, spyTarget, hostileAt, moveUnit, passable, path, visible } from '../rules/units.js';
 import { save } from '../save.js';
 import { G, P, cityAt, hooks, notes, unitAt, unitsAt } from '../state.js';
 import { nextOffer } from './audience.js';
@@ -220,6 +220,19 @@ export function tap(i) {
       } else select(own[0]);
     } else select(own.find((x) => x.mp > 0 && !x.sleep && !x.fort && !x.work) || own[0]);
     return render();
+  }
+  // Spion: in eine fremde Stadt einschleichen
+  if (sel && sel.civ === 0 && sel.mp > 0 && sel.in == null && spyTarget(sel, i) && path(sel, i)) {
+    mv(sel, i);
+    return render();
+  }
+  // eigener Spion in einer fremden Stadt: antippen wählt ihn aus
+  if (ct && ct.civ !== 0) {
+    const sp = G.units.find((x) => x.civ === 0 && x.in === ct.id);
+    if (sp) {
+      select(sp);
+      return render();
+    }
   }
   if (sel && sel.civ === 0 && sel.mp > 0 && G.seen[i]) {
     if (hostileAt(i, 0) && vv && UN[sel.type].s > 0) {

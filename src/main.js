@@ -41,6 +41,7 @@ import {
 } from './rules/diplomacy.js';
 import { buyCost, canBuy, canFound, found, itemCost, itemName, roadTurns } from './rules/economy.js';
 import { adopt, resPath } from './rules/tech.js';
+import { routeModal, routeSet, routeStop, spyDo, spyLeave } from './ui/agents.js';
 import { rankModal } from './ui/ranking.js';
 import { isHuman } from './rules/hotseat.js';
 import {
@@ -869,6 +870,54 @@ document.addEventListener('click', (e) => {
         render();
       }
       break;
+    case 'troute':
+      if (sel) routeModal(sel);
+      break;
+    case 'trset':
+      if (sel && routeSet(sel, +arg)) {
+        closeModal();
+        toast(`Handelsweg eingerichtet – der Händler pendelt jetzt von selbst.`, 'good');
+        const n = nextUnits();
+        select(n[0] || null);
+        render();
+        save();
+      }
+      break;
+    case 'trstop':
+      if (sel) {
+        routeStop(sel);
+        render();
+        save();
+      }
+      break;
+    case 'spyact':
+      if (sel) {
+        const u = sel;
+        spyDo(u, arg);
+        if (!G.units.includes(u) || u.in == null) select(null);
+        render();
+        save();
+      }
+      break;
+    case 'spyleave':
+      if (sel) {
+        spyLeave(sel);
+        select(sel);
+        render();
+        save();
+      }
+      break;
+    case 'spyguard':
+      if (sel) {
+        sel.guard = !sel.guard;
+        if (sel.guard) {
+          const n = nextUnits();
+          select(n[0] || null);
+        }
+        render();
+        save();
+      }
+      break;
     case 'explore':
       if (sel) {
         sel.auto = !sel.auto;
@@ -1141,6 +1190,7 @@ const musState = () => {
 setMusicState(musState);
 window.__E.musState = musState;
 window.__E.toast = toast;
+window.__E.select = select;
 const unlock = () => musicUnlock();
 document.addEventListener('pointerdown', unlock, { capture: true });
 document.addEventListener('keydown', unlock, { capture: true });

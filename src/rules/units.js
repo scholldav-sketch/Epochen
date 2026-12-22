@@ -4,6 +4,7 @@ import { dist, nbrs, ringR } from '../hex.js';
 import { hasRes, isEnemy } from './diplomacy.js';
 import { bestMil, fx, notForCiv, replOf, roadTurns, suggest } from './economy.js';
 import { enterRuin } from './events.js';
+import { infiltrate, releaseSpies } from './agents.js';
 import {
   G,
   SM,
@@ -112,10 +113,47 @@ export function impWhy(u, i) {
 export function passable(i) {
   return G.tiles[i].t !== 'water';
 }
+// Abstand jedes Wasserfeldes zum nächsten Land (einmal je Karte berechnet)
+const LD = new WeakMap();
+export function landDist(i) {
+  let d = LD.get(G.tiles);
+  if (!d) {
+    d = new Int16Array(G.tiles.length).fill(99);
+    const q = [];
+    G.tiles.forEach((T, k) => {
+      if (T.t !== 'water') {
+        d[k] = 0;
+        q.push(k);
+      }
+    });
+    for (let h = 0; h < q.length; h++)
+      for (const n of nbrs(q[h]))
+        if (d[n] > d[q[h]] + 1) {
+          d[n] = d[q[h]] + 1;
+          q.push(n);
+        }
+    LD.set(G.tiles, d);
+  }
+  return d[i];
+}
+// Galeeren: höchstens ein Wasserfeld zwischen Schiff und Land (Abstand zum Land ≤ 2)
+export function coastOk(u, i) {
+  const r = UN[u.type].coast;
+  return !r || G.tiles[i].t !== 'water' || landDist(i) <= r;
+}
 export function canEnter(u, i) {
   return UN[u.type].naval
-    ? G.tiles[i].t === 'water' || (!!cityAt(i) && cityAt(i).civ === u.civ)
+    ? (G.tiles[i].t === 'water' && coastOk(u, i)) || (!!cityAt(i) && cityAt(i).civ === u.civ)
     : G.tiles[i].t !== 'water';
+}
+// Händler und Spione zählen nicht zum Stapel und teilen Felder mit anderen Reichen
+function roomFor(u, i) {
+  return UN[u.type].ghost ? true : room(i, u.civ);
+}
+// Spion darf eine fremde Stadt als Ziel betreten (unterwandern)
+export function spyTarget(u, i) {
+  const ct = cityAt(i);
+  return !!UN[u.type].spy && !!ct && ct.civ !== u.civ && !civ(ct.civ).rebel;
 }
 export function canAtk(u, i) {
   return UN[u.type].s > 0 && (canEnter(u, i) || (UN[u.type].naval && !!cityAt(i)));
@@ -130,9 +168,8 @@ export function ecost(a, b) {
   return isRoad(a) && isRoad(b) ? 1 / 3 : mcost(b);
 }
 export function hostileAt(i, cid) {
-  const u = unitAt(i),
-    c = cityAt(i);
-  return (u && isEnemy(u.civ, cid)) || (c && isEnemy(c.civ, cid));
+  const c = cityAt(i);
+  return unitsAt(i).some((u) => isEnemy(u.civ, cid)) || (c && isEnemy(c.civ, cid));
 }
 export function path(u, goal) {
   const N = G.W * G.H,
@@ -148,8 +185,10 @@ export function path(u, goal) {
     for (const n of nbrs(cur)) {
       if (!canEnter(u, n) && !(n === goal && canAtk(u, n) && hostileAt(n, u.civ))) continue;
       if (u.civ === 0 && !G.seen[n]) continue;
-      if (n !== goal) {
-        if (!room(n, u.civ)) continue;
+      if (n === goal && spyTarget(u, n)) {
+        // Spion: fremde Stadt als Ziel ist erlaubt
+      } else if (n !== goal) {
+        if (!roomFor(u, n)) continue;
         const ct = cityAt(n);
         if (ct && ct.civ !== u.civ) continue;
       }
@@ -180,12 +219,16 @@ export function reach(u) {
     if (d[cur] >= u.mp - 0.01) continue;
     for (const n of nbrs(cur)) {
       if (!G.seen[n]) continue;
+      if (spyTarget(u, n)) {
+        mv.add(n);
+        continue;
+      }
       if (hostileAt(n, u.civ)) {
         if (canAtk(u, n)) at.add(n);
         continue;
       }
       if (!canEnter(u, n)) continue;
-      if (!room(n, u.civ)) continue;
+      if (!roomFor(u, n)) continue;
       const nd = d[cur] + ecost(cur, n);
       if (nd < d[n]) {
         d[n] = nd;
@@ -211,12 +254,16 @@ export function moveUnit(u, goal, atk) {
   u.work = null;
   for (const n of p) {
     if (u.mp <= 0) break;
+    if (n === goal && spyTarget(u, n)) {
+      infiltrate(u, cityAt(n));
+      return;
+    }
     if (hostileAt(n, u.civ)) {
       if (n === goal && atk && UN[u.type].s > 0) attack(u, n);
       u.goto = null;
       return;
     }
-    if (!room(n, u.civ)) break;
+    if (!roomFor(u, n)) break;
     u.mp = Math.max(0, u.mp - ecost(u.i, n));
     if (u.mp < 0.01) u.mp = 0;
     u.i = n;
@@ -264,7 +311,8 @@ export function odds(A, D) {
 }
 // Verteidiger eines Feldes: die stärkste Einheit des Stapels (unter Berücksichtigung der LP)
 export function defender(i, a) {
-  const us = unitsAt(i);
+  // nur Einheiten, die mit dem Angreifer verfeindet sind (Händler fremder Reiche bleiben unbehelligt)
+  const us = unitsAt(i).filter((x) => !a || isEnemy(x.civ, a.civ));
   if (!us.length) return null;
   const g = a ? ugp(a) : undefined,
     sc = (x) => (UN[x.type].s ? uStr(x, true, g) * (0.5 + x.hp / 200) : -1);
@@ -328,8 +376,20 @@ export function attack(u, i) {
   if (d) {
     if (!UN[d.type].s) {
       // nur zivile Einheiten auf dem Feld: alle werden vernichtet
-      const all = unitsAt(i);
+      const all = unitsAt(i).filter((x) => isEnemy(x.civ, u.civ));
       for (const x of all) removeUnit(x);
+      // Händler werden geplündert
+      const tr = all.filter((x) => UN[x.type].trade).length;
+      if (tr) {
+        const loot = Math.round(12 * tr * SM());
+        ac.gold += loot;
+        log(
+          u.civ,
+          `${nm(u)} plündern ${tr > 1 ? tr + ' Händler' : 'einen Händler'} (${nm(d)}) und erbeuten ${loot} Gold.`,
+          them,
+        );
+        if (them && !me) log(0, `Ein Händler wurde überfallen.`);
+      }
       if (!ct && canEnter(u, i)) u.i = i;
       log(
         u.civ,
@@ -402,6 +462,7 @@ export function reward(c, dead) {
 }
 export function conquer(u, ct) {
   const old = civ(ct.civ);
+  releaseSpies(ct);
   if (civ(u.civ).rebel) {
     ct.pop = Math.max(1, ct.pop - 1);
     ct.hp = 40;
@@ -438,6 +499,7 @@ export function conquer(u, ct) {
 }
 export function raze(ct) {
   const by = civ(ct.civ);
+  releaseSpies(ct);
   G.cities = G.cities.filter((x) => x !== ct);
   G.tiles.forEach((T) => {
     if (T.oc === ct.id) {
