@@ -1,12 +1,12 @@
 // Regeln: Städte, Erträge, Zufriedenheit, Bauen.
 import { spawnRebels } from '../ai.js';
-import { BU, DIFF, FOC, ID, IMP, LINES, PEOPLES, PT, RES, TE, TER, UN } from '../data.js';
+import { BU, DIFF, FOC, ID, IMP, LINES, PEOPLES, PT, RES, TD, TE, TER, UN } from '../data.js';
 import { dist, nbrs, ringR } from '../hex.js';
 import { dealFlows, hasRes, luxCount, met, resWhy } from './diplomacy.js';
 import { canRes, learn, techCost } from './tech.js';
 import { checkPromises } from './events.js';
 import { finishGame, winFor } from './turn.js';
-import { removeUnit } from './units.js';
+import { besieged, removeUnit } from './units.js';
 import { routeCap, tradersOf } from './agents.js';
 import { G, SM, SMB, SMU, citiesOf, cityAt, civ, hooks, log, rnd, unitAt, unitsOf, room } from '../state.js';
 
@@ -650,11 +650,19 @@ export function upkeep(c) {
     }
     produce(ct, c, e, m);
     if (G.over) return;
-    ct.hp = Math.min(100, ct.hp + 15);
+    // belagerte Städte heilen kaum und wachsen nicht
+    const sg = besieged(ct);
+    ct.hp = Math.min(100, ct.hp + (sg ? 3 : 15));
+    if (sg) {
+      ct.food = Math.min(ct.food, foodNeed(ct.pop) * 0.5);
+      if (c.id === 0 && ct.siegeT !== G.turn - 1)
+        log(0, `${ct.name} wird belagert: kaum Heilung, kein Wachstum.`);
+      ct.siegeT = G.turn;
+    }
     grow(ct, y.cult);
   }
   const us = unitsOf(c.id),
-    up = Math.max(0, us.length - (citiesOf(c.id).length + 3));
+    up = upkeepOf(c).all;
   c.gold += gold - up + (e.dealGold || 0) * dealsOf(c.id);
   if (c.gold < 0) {
     const v = us.filter((u) => u.type !== 'settler').pop();
@@ -708,6 +716,29 @@ export function grow(ct, cu) {
   ct.bx++;
   if (ct.civ === 0) log(0, `Die Grenzen von ${ct.name} wachsen.`);
 }
+// Unterhalt: größere Gebäude kosten 1–2 Gold, Einheiten über der Freigrenze je 1 Gold
+export function bldMaint(k) {
+  const b = BU[k];
+  if (!b || b.w || k === 'spaceship') return 0;
+  return b.c < 60 ? 0 : b.c < 120 ? 1 : 2;
+}
+export function upkeepOf(c) {
+  const cs = citiesOf(c.id),
+    us = unitsOf(c.id),
+    free = cs.length + 3,
+    per = 1;
+  let b = 0;
+  for (const ct of cs)
+    for (const k in ct.blds) {
+      // Ersatzgebäude setzen auch das Grundgebäude: nur einmal zählen
+      if (Object.keys(ct.blds).some((x) => BU[x] && BU[x].repl === k)) continue;
+      b += bldMaint(k);
+    }
+  const dm = DIFF[G.diff ?? 1].maint ?? 1,
+    blds = Math.round(b * (c.ai ? dm : 1)),
+    units = Math.max(0, us.length - free) * per;
+  return { blds, units, all: blds + units, free };
+}
 export function totals(c) {
   const e = fx(c),
     m = mods(happy(c, e).v);
@@ -720,8 +751,8 @@ export function totals(c) {
     s += y.sci;
     k += y.cult;
   }
-  const up = Math.max(0, unitsOf(c.id).length - (citiesOf(c.id).length + 3));
-  return { g: g - up + (e.dealGold || 0) * dealsOf(c.id), s, k, up };
+  const u = upkeepOf(c);
+  return { g: g - u.all + (e.dealGold || 0) * dealsOf(c.id), s, k, up: u.all, gross: g, upk: u };
 }
 export function score(c) {
   let s = 0;

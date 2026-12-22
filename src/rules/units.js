@@ -5,6 +5,7 @@ import { hasRes, isEnemy } from './diplomacy.js';
 import { bestMil, fx, notForCiv, replOf, roadTurns, suggest } from './economy.js';
 import { enterRuin } from './events.js';
 import { infiltrate, releaseSpies } from './agents.js';
+import { learn } from './tech.js';
 import {
   G,
   SM,
@@ -281,7 +282,7 @@ export function cgp(ct) {
 }
 export function uStr(u, def, oppGp) {
   const e = fx(civ(u.civ));
-  let s = UN[u.type].s * (1 + (e.combat || 0) / 100) * (u.vet ? 1.2 : 1);
+  let s = UN[u.type].s * (1 + (e.combat || 0) / 100) * (u.vet === 2 ? 1.4 : u.vet ? 1.2 : 1);
   if (def) {
     let b = TER[G.tiles[u.i].t].def || 0;
     if (u.fort && !UN[u.type].naval) b += 0.25;
@@ -411,6 +412,7 @@ export function attack(u, i) {
     if (d.hp <= 0) {
       removeUnit(d);
       reward(ac, d);
+      promote(u);
       if (!ct && canEnter(u, i) && !unitsAt(i).length) {
         u.i = i;
         u.ship = null;
@@ -427,6 +429,7 @@ export function attack(u, i) {
       hooks.anim(u.i, '−' + r0.dmgA, '#ff6b6b');
       removeUnit(u);
       reward(civ(d.civ), u);
+      promote(d);
       log(u.civ, `${UN[u.type].n} (${nm(u)}) fällt im Angriff auf ${UN[d.type].n} (${nm(d)}).`, them || me);
     }
     return;
@@ -457,6 +460,15 @@ export function attack(u, i) {
     conquer(u, ct);
   }
 }
+// Kampferfahrung: nach dem ersten Sieg Veteran (+20 %), ab vier Siegen Elite (+40 %)
+export function promote(u) {
+  u.xp = (u.xp || 0) + 1;
+  const v = u.xp >= 4 ? 2 : 1;
+  if ((u.vet || 0) < v) {
+    u.vet = v;
+    if (u.civ === 0) log(0, `${UN[u.type].n} ist jetzt ${v === 2 ? 'Elite (+40 %)' : 'Veteran (+20 %)'}.`);
+  }
+}
 export function reward(c, dead) {
   const e = fx(c);
   const g = (e.goldKill || 0) + (civ(dead.civ).rebel ? 10 : 0);
@@ -473,6 +485,21 @@ export function conquer(u, ct) {
     return;
   }
   const nc = civ(u.civ);
+  // Kriegsbeute: Gold aus der Stadt und der Schatzkammer, manchmal Wissen
+  const loot = Math.round(Math.min(old.gold * 0.25, 150 * SM()) + ct.pop * 6 * SM());
+  old.gold = Math.max(0, old.gold - Math.min(old.gold * 0.25, 150 * SM()));
+  nc.gold += loot;
+  let booty = '';
+  if (rnd() < 0.35) {
+    const ts = Object.keys(old.techs).filter((k) => !nc.techs[k] && TD[k]);
+    if (ts.length) {
+      const t = ts[Math.floor(rnd() * ts.length)];
+      learn(nc, t);
+      booty = ` und das Wissen über ${TD[t].n}`;
+    }
+  }
+  log(nc.id, `Kriegsbeute in ${ct.name}: ${loot} Gold${booty}.`);
+  promote(u);
   ct.civ = nc.id;
   ct.pop = Math.max(1, ct.pop - 1);
   ct.hp = 50;
@@ -597,4 +624,9 @@ export function visible() {
   });
   for (let i = 0; i < v.length; i++) if (v[i]) G.seen[i] = 1;
   return v;
+}
+
+// Belagerung: feindliche Kampfeinheiten direkt neben der Stadt
+export function besieged(ct) {
+  return nbrs(ct.i).some((n) => unitsAt(n).some((x) => UN[x.type].s > 0 && isEnemy(x.civ, ct.civ)));
 }

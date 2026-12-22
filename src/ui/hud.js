@@ -73,7 +73,7 @@ export function topbar() {
   $('#top').innerHTML =
     `<button class="chip" data-act="rank" aria-label="Übersicht der Reiche"><b>${G.turn}</b><small>${ERAS[era]}</small><span aria-hidden="true">📊</span></button>
 <button class="chip" data-act="hap" aria-label="Zufriedenheit">${face(h)}<b>${h > 0 ? '+' : ''}${h}</b></button>
-<div class="chip"><span class="d" style="background:#ffcf3a"></span><b>${fmt(c.gold)}</b><small>${t.g >= 0 ? '+' : ''}${fmt(t.g)}</small></div>
+<button class="chip" data-act="fin" aria-label="Finanzen"><span class="d" style="background:#ffcf3a"></span><b>${fmt(c.gold)}</b><small style="${t.g < 0 ? 'color:var(--bad)' : ''}">${t.g >= 0 ? '+' : ''}${fmt(t.g)}</small></button>
 <button class="chip grow" data-act="tech"><span><span class="d" style="background:#6fc3ff;display:inline-block;margin-right:6px"></span>${c.res ? TD[c.res].n + (c.q && c.q.length ? ' → ' + TD[c.q[c.q.length - 1]].n : '') : '<span style="color:var(--acc)">Forschung wählen</span>'}</span><small>${c.res ? rt + ' R' : '+' + fmt(t.s)}</small></button>
 <button class="chip grow" data-act="pol"><span><span class="d" style="background:#e07ae0;display:inline-block;margin-right:6px"></span>Kultur ${fmt(c.cult)}/${pc}</span><small>+${fmt(t.k)}</small></button>`;
   {
@@ -231,7 +231,7 @@ export function renderSheet() {
         'Küstenschiff: höchstens ein Wasserfeld zwischen Schiff und Land. Aufs offene Meer geht es erst mit der Kogge (Navigation).',
       );
     if (u.ship != null) hs.push('An Bord: Tippe ein angrenzendes Landfeld zum Ausladen.');
-    h = `<div class="sh-h"><span class="uic" style="color:${civ(u.civ).color};--icon-fg:${civ(u.civ).tx}">${isvg(u.type, 36)}</span><div><h2>${d.n}</h2><span>${d.s ? 'Stärke ' + d.s + ' · ' : ''}Bewegung ${mpf(u.mp)}/${d.mv} · ${u.hp} LP${T.road ? ' · auf Straße' : ''}</span></div>${X_}</div><div class="acts">${acts.join('')}</div><p class="hint">${hs.join(' ')}</p>${stackRow(u)}`;
+    h = `<div class="sh-h"><span class="uic" style="color:${civ(u.civ).color};--icon-fg:${civ(u.civ).tx}">${isvg(u.type, 36)}</span><div><h2>${d.n}${u.vet ? (u.vet === 2 ? ' ★★' : ' ★') : ''}</h2><span>${u.vet ? (u.vet === 2 ? 'Elite +40 % · ' : 'Veteran +20 % · ') : ''}${d.s ? 'Stärke ' + d.s + ' · ' : ''}Bewegung ${mpf(u.mp)}/${d.mv} · ${u.hp} LP${T.road ? ' · auf Straße' : ''}</span></div>${X_}</div><div class="acts">${acts.join('')}</div><p class="hint">${hs.join(' ')}</p>${stackRow(u)}`;
   } else if (sheet.k === 'atk' && sel) {
     const i = sheet.i,
       d = defender(i, sel),

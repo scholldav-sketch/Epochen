@@ -46,7 +46,7 @@ function unlocks(id, c) {
 }
 import { center, fitView, resize } from '../render/canvas.js';
 import { met } from '../rules/diplomacy.js';
-import { cityY, fx, happy, mods, resVis, score, totals } from '../rules/economy.js';
+import { bldMaint, cityY, fx, happy, mods, resVis, score, totals } from '../rules/economy.js';
 import { canRes, polCost, polOpen, preTxt, resPath, techCost } from '../rules/tech.js';
 import { deleteSlot, listSlots, loadSlot, migrate, newGid, save, saveNow } from '../save.js';
 import {
@@ -386,7 +386,7 @@ export function helpModal() {
   setModalKind('help');
   openModal(
     'Spielhilfe',
-    `<ul class="help"><li>Tippe eine Einheit an, dann ein helles Feld zum Ziehen. Rote Ringe zeigen mögliche Angriffe.</li><li>Bis zu <b>fünf eigene Einheiten</b> können auf einem Feld stehen. Mehrmals tippen schaltet durch den Stapel; bei einem Angriff verteidigt die stärkste Einheit.</li><li><b>Zufriedenheit</b> gilt für das ganze Reich. Jede Stadt und jeder Einwohner kostet welche; Tempel, Kolosseen, Luxusgüter und Politiken bringen sie zurück. Ein Luxusgut bringt +2, ausgebaut +4.</li><li>Unter 0 wachsen und produzieren deine Städte langsamer. Ab −10 herrscht Aufruhr: kein Wachstum, keine Siedler – und Rebellen erheben sich.</li><li><b>Kultur</b> schaltet Sozialpolitiken frei. Ab der Industrialisierung wählst du eine <b>Ideologie</b>: Freiheit, Ordnung oder Autokratie.</li><li>Goldene Sterne zeigen gute Stadtplätze, Prozentzahlen über Gegnern deine Siegchance. Arbeiter bauen Straßen und bauen Ressourcen aus (z. B. Feld auf Weizen, Bergwerk auf Gold), Einheiten lassen sich im eigenen Gebiet gegen Gold aufrüsten.</li><li><b>Diplomatie:</b> Ihr startet im Frieden. Krieg muss erklärt werden. Die Stimmung der anderen Reiche, Handel mit Luxusgütern und Friedensverhandlungen findest du unter Diplomatie.</li><li><b>Weltwunder</b> gibt es nur einmal auf der Welt. <b>Schiffe</b> bringen Einheiten über das Meer: Galeeren nur an der Küste (höchstens ein Wasserfeld vom Land entfernt), ab der Kogge (Navigation) auch übers offene Meer. <b>Pferde, Kohle und Öl</b> braucht man für Reiter, Fabriken und Panzer.</li><li><b>Bauliste:</b> In der Stadt mit <b>＋</b> mehrere Aufträge vormerken – sie werden nacheinander gebaut. <b>Runden durchspielen:</b> „Runde beenden“ lange drücken – das Spiel läuft weiter, bis etwas Wichtiges passiert.</li><li>Fünf Wege zum Sieg: <b>Herrschaft</b> über die alten Hauptstädte, <b>Kultur</b>, <b>Weltwunder</b>, das <b>Raumschiff</b> oder nach dem Rundenlimit die <b>Punkte</b> – siehe Menü → Siegbedingungen.</li><li><b>Ereignisse</b> verlangen ab und zu eine Entscheidung. <b>Ruinen</b> auf der Karte bergen Schätze, Wissen oder Krieger – manchmal auch einen Hinterhalt. Die anderen <b>Herrscher</b> melden sich mit Forderungen, Bitten und Angeboten; jeder hat ein eigenes Wesen (siehe Diplomatie).</li><li><b>Händler</b> (Währung) pendeln von selbst zwischen ihrer Heimatstadt und einer Partnerstadt und bringen bei jeder Ankunft Gold – fremde Städte mehr, dazu etwas Forschung. Mit Seefahrt reisen sie an der Küste per Schiff, mit Navigation übers Meer. Jede Stadt hat einen Handelsweg, Markt und Hafen je einen weiteren. Feinde können Händler plündern.</li><li><b>Spione</b> (Schrift) schleichen sich in fremde Städte. Je länger sie bleiben, desto mehr können sie: auskundschaften, Gold stehlen, sabotieren, Unruhe stiften, nach sechs Runden eine Technologie stehlen. Mit jeder Runde steigt aber die Gefahr, entdeckt zu werden. Ein eigener Spion auf <b>Abwehr</b> schützt eine Stadt.</li><li>Jedes <b>Volk</b> hat eine eigene Fähigkeit und eine Spezialeinheit oder ein Spezialgebäude (★ im Technologiebaum). <b>Flüsse</b> bringen +1 Gold.</li></ul><div class="acts"><button class="btn" data-act="leg">Legende der Symbole</button><button class="btn" data-act="mclose">Schließen</button></div>`,
+    `<ul class="help"><li>Tippe eine Einheit an, dann ein helles Feld zum Ziehen. Rote Ringe zeigen mögliche Angriffe.</li><li>Bis zu <b>fünf eigene Einheiten</b> können auf einem Feld stehen. Mehrmals tippen schaltet durch den Stapel; bei einem Angriff verteidigt die stärkste Einheit.</li><li><b>Zufriedenheit</b> gilt für das ganze Reich. Jede Stadt und jeder Einwohner kostet welche; Tempel, Kolosseen, Luxusgüter und Politiken bringen sie zurück. Ein Luxusgut bringt +2, ausgebaut +4.</li><li>Unter 0 wachsen und produzieren deine Städte langsamer. Ab −10 herrscht Aufruhr: kein Wachstum, keine Siedler – und Rebellen erheben sich.</li><li><b>Kultur</b> schaltet Sozialpolitiken frei. Ab der Industrialisierung wählst du eine <b>Ideologie</b>: Freiheit, Ordnung oder Autokratie.</li><li>Goldene Sterne zeigen gute Stadtplätze, Prozentzahlen über Gegnern deine Siegchance. Arbeiter bauen Straßen und bauen Ressourcen aus (z. B. Feld auf Weizen, Bergwerk auf Gold), Einheiten lassen sich im eigenen Gebiet gegen Gold aufrüsten.</li><li><b>Diplomatie:</b> Ihr startet im Frieden. Krieg muss erklärt werden. Die Stimmung der anderen Reiche, Handel mit Luxusgütern und Friedensverhandlungen findest du unter Diplomatie.</li><li><b>Weltwunder</b> gibt es nur einmal auf der Welt. <b>Schiffe</b> bringen Einheiten über das Meer: Galeeren nur an der Küste (höchstens ein Wasserfeld vom Land entfernt), ab der Kogge (Navigation) auch übers offene Meer. <b>Pferde, Kohle und Öl</b> braucht man für Reiter, Fabriken und Panzer.</li><li><b>Bauliste:</b> In der Stadt mit <b>＋</b> mehrere Aufträge vormerken – sie werden nacheinander gebaut. <b>Runden durchspielen:</b> „Runde beenden“ lange drücken – das Spiel läuft weiter, bis etwas Wichtiges passiert.</li><li>Fünf Wege zum Sieg: <b>Herrschaft</b> über die alten Hauptstädte, <b>Kultur</b>, <b>Weltwunder</b>, das <b>Raumschiff</b> oder nach dem Rundenlimit die <b>Punkte</b> – siehe Menü → Siegbedingungen.</li><li><b>Ereignisse</b> verlangen ab und zu eine Entscheidung. <b>Ruinen</b> auf der Karte bergen Schätze, Wissen oder Krieger – manchmal auch einen Hinterhalt. Die anderen <b>Herrscher</b> melden sich mit Forderungen, Bitten und Angeboten; jeder hat ein eigenes Wesen (siehe Diplomatie).</li><li><b>Krieg:</b> Siegreiche Einheiten werden <b>Veteranen</b> (★, +20 %), ab vier Siegen <b>Elite</b> (★★, +40 %); eine Militärakademie bildet gleich Veteranen aus. Steht ein Feind direkt neben einer Stadt, ist sie <b>belagert</b>: Sie heilt kaum und wächst nicht. Wer eine Stadt erobert, macht <b>Kriegsbeute</b> – Gold und manchmal Wissen.</li><li><b>Gold:</b> Größere Gebäude kosten 1–2 Gold Unterhalt pro Runde, jede Einheit über der Freigrenze (Städte + 3) 1 Gold. Tippe oben auf dein Gold für die Aufstellung. Überschüssiges Gold lässt sich in der Stadt in Bauaufträge stecken.</li><li><b>Händler</b> (Währung) pendeln von selbst zwischen ihrer Heimatstadt und einer Partnerstadt und bringen bei jeder Ankunft Gold – fremde Städte mehr, dazu etwas Forschung. Mit Seefahrt reisen sie an der Küste per Schiff, mit Navigation übers Meer. Jede Stadt hat einen Handelsweg, Markt und Hafen je einen weiteren. Feinde können Händler plündern.</li><li><b>Spione</b> (Schrift) schleichen sich in fremde Städte. Je länger sie bleiben, desto mehr können sie: auskundschaften, Gold stehlen, sabotieren, Unruhe stiften, nach sechs Runden eine Technologie stehlen. Mit jeder Runde steigt aber die Gefahr, entdeckt zu werden. Ein eigener Spion auf <b>Abwehr</b> schützt eine Stadt.</li><li>Jedes <b>Volk</b> hat eine eigene Fähigkeit und eine Spezialeinheit oder ein Spezialgebäude (★ im Technologiebaum). <b>Flüsse</b> bringen +1 Gold.</li></ul><div class="acts"><button class="btn" data-act="leg">Legende der Symbole</button><button class="btn" data-act="mclose">Schließen</button></div>`,
   );
 }
 // Bild eines eigenen Weltwunders ansehen (aus der Gebäudeliste der Stadt)
@@ -717,4 +717,30 @@ export function refreshModal() {
   else if (modalKind === 'pol') polModal();
   else if (modalKind === 'dip') dipModal();
   else if (modalKind === 'aud' && aud) audience(aud.id, aud.menu);
+}
+
+// Finanzen: Einnahmen und Unterhalt
+export function finModal() {
+  setModalKind('fin');
+  const c = P(),
+    t = totals(c),
+    u = t.upk,
+    cs = citiesOf(c.id);
+  const rows = cs
+    .map((ct) => {
+      const y = cityY(ct);
+      let m = 0;
+      for (const k in ct.blds) m += bldMaint(k);
+      return `<tr><td>${esc(ct.name)}</td><td>+${fmt(y.g)}</td><td>${m ? '−' + m : '0'}</td></tr>`;
+    })
+    .join('');
+  const deals = t.g - (t.gross - u.all);
+  openModal(
+    'Finanzen',
+    `<p class="sub">Schatzkammer ${fmt(c.gold)} Gold · ${t.g >= 0 ? '+' : ''}${fmt(t.g)} pro Runde</p>
+<table class="hp"><tr><td><b>Stadt</b></td><td><b>Gold</b></td><td><b>Unterhalt</b></td></tr>${rows}</table>
+<div class="yl" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><b>+${fmt(t.gross)}</b>Einnahmen</div><div><b>−${u.blds}</b>Gebäude</div><div><b>−${u.units}</b>Einheiten</div></div>
+<p class="hint">Größere Gebäude kosten 1–2 Gold Unterhalt pro Runde, Weltwunder nichts. ${u.free} Einheiten sind frei (Städte + 3), jede weitere kostet 1 Gold.${deals ? ' Verträge: ' + (deals > 0 ? '+' : '') + fmt(deals) + '.' : ''} Händler bringen Gold bei jeder Ankunft dazu. Überschüssiges Gold kannst du in der Stadt für den Kauf von Bauaufträgen nutzen. Wird die Kasse leer, lösen sich Einheiten auf.</p>
+<div class="acts"><button class="btn" data-act="mclose">Schließen</button></div>`,
+  );
 }

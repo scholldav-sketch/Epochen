@@ -8,7 +8,7 @@ export function techCost(id, c) {
     k = TE.filter((x) => x[2] === t.era).findIndex((x) => x[0] === id),
     half = id === 'iron' && c && c.people === 'hittite';
   // steile Kurve über die Epochen, innerhalb einer Epoche wird jede Stufe etwas teurer
-  const base = [19, 48, 165, 260, 420][t.era];
+  const base = [19, 48, 190, 300, 440][t.era];
   return Math.round(base * (1 + 0.08 * k) * SMT() * (half ? 0.5 : 1));
 }
 export function preOk(c, p) {

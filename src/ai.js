@@ -16,7 +16,18 @@ import {
   tradeCount,
 } from './rules/diplomacy.js';
 import { setRoute, spyAct, spyActs, spyTurn, tradeOptions, tradeTurn } from './rules/agents.js';
-import { bestMil, canFound, coastal, found, mkUnit, suggest } from './rules/economy.js';
+import {
+  bestMil,
+  buyCost,
+  canBuy,
+  canFound,
+  coastal,
+  found,
+  itemCost,
+  mkUnit,
+  suggest,
+  totals,
+} from './rules/economy.js';
 import { adopt, allPols, canRes, polCost, polInfo, polOpen, techCost } from './rules/tech.js';
 import {
   attack,
@@ -113,6 +124,15 @@ export function aiDiplo(c) {
             .map((x) => x[0])
             .join(', '),
         );
+      // Ehrgeiz: ein deutlich stärkerer Nachbar greift auch ohne Groll nach Land
+      else if (
+        at.v <= 1 + Math.round(ag * 2) &&
+        r >= [2.0, 1.7, 1.45][gd] - ag * 0.3 &&
+        citiesOf(o.id).some((x) => citiesOf(c.id).some((y) => dist(x.i, y.i) <= 8)) &&
+        !G.civs.some((x) => x !== c && !x.rebel && x.alive && atWar(c.id, x.id)) &&
+        rnd() < [0.015, 0.03, 0.05][gd] * (1 + ag)
+      )
+        declareWar(c.id, o.id, 'Gier nach eurem Land');
     }
   }
 }
@@ -439,8 +459,38 @@ export function aiUnit(c, u) {
   }
   u.fort = true;
 }
+// Gold ausgeben statt horten: über einer Rücklage Bauaufträge kaufen (im Krieg zuerst Truppen)
+function aiBuy(c) {
+  const cs = citiesOf(c.id),
+    reserve = Math.round((40 + 15 * cs.length) * SM());
+  if (totals(c).g <= 0) return;
+  for (let n = 0; n < (c.gold > reserve * 3 ? 5 : 2) && c.gold > reserve; n++) {
+    const war = G.civs.some((o) => o !== c && o.alive && !o.rebel && atWar(c.id, o.id));
+    const cand = cs
+      .filter((ct) => canBuy(ct) && ct.prodP < itemCost(ct.build))
+      .map((ct) => ({ ct, cost: buyCost(ct), mil: !!(UN[ct.build] && UN[ct.build].s > 0) }))
+      .filter((x) => x.cost > 0 && c.gold - x.cost >= reserve * 0.5)
+      .sort((a, b) => (war ? b.mil - a.mil : 0) || a.cost - b.cost);
+    if (!cand.length) return;
+    const x = cand[0];
+    c.gold -= x.cost;
+    x.ct.prodP = Math.max(x.ct.prodP, itemCost(x.ct.build));
+  }
+}
+// Warnung an Menschen: ein unfreundlicher Nachbar rüstet stark auf
+function armsWatch(c) {
+  if (G.turn % 10) return;
+  const pw = power(c),
+    prev = c.pw0 || pw;
+  c.pw0 = pw;
+  if (pw < prev * 1.35) return;
+  for (const h of G.civs)
+    if (!h.ai && !h.rebel && h.alive && met(c.id, h.id) && !atWar(c.id, h.id) && attitude(c, h).v <= -2)
+      log(h.id, `Achtung: ${c.name} rüstet stark auf – und ist euch nicht wohlgesinnt.`);
+}
 export function aiTurn(c) {
   aiDiplo(c);
+  armsWatch(c);
   aiInitiative(c);
   if (!c.res) {
     const av = TE.filter((t) => canRes(c, t[0])).sort((a, b) => techCost(a[0], c) - techCost(b[0], c));
@@ -458,6 +508,7 @@ export function aiTurn(c) {
     adopt(c, pool[Math.floor(rnd() * pool.length)]);
   }
   for (const ct of citiesOf(c.id)) if (!ct.build) ct.build = suggest(ct);
+  aiBuy(c);
   const mil = unitsOf(c.id).filter((u) => UN[u.type].s > 4).length;
   c.war =
     G.civs.some((o) => !o.rebel && o.alive && atWar(c.id, o.id)) && mil + 1 >= citiesOf(c.id).length + 2;

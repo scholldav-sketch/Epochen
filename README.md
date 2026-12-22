@@ -265,3 +265,13 @@ Regeln in `rules/agents.js` (Händler, Spione) und `rules/units.js` (Küstenrege
 - **Getrennte Tempofaktoren** in `SPEED`: `m` allgemein (Wachstum, Kultur, Dauern), `t` Forschung, `u` Einheiten, `b` Gebäude – `SMT()`, `SMU()`, `SMB()` in `state.js`. Episch: Forschung ×2,6, Einheiten ×1,9, Gebäude ×2,4.
 - **Kosten:** `techCost` = Grundwert der Epoche [19, 48, 165, 260, 420] × (1 + 0,08 × Stufe in der Epoche) × Tempo.
 - **Messung** (KI-Partien, Dezember 2026): Episch ≈ 360 Runden, Epochen 75 / 95 / 82 / 39 / 70 Runden; Normal ≈ 220, Schnell ≈ 150. Kultursieg jetzt 4500 × Tempo.
+
+## Krieg und Gold (ab 2.2.0)
+
+- **Veteranen** (`promote` in `rules/units.js`): Jeder Sieg zählt `u.xp`; ab 1 Veteran (`u.vet = 1`, +20 %), ab 4 Elite (`u.vet = 2`, +40 %). Militärakademie: neue Landeinheiten starten als Veteranen.
+- **Kriegsbeute** (`conquer`): bis 25 % der Schatzkammer des Verlierers (gedeckelt) plus Einwohner × 6, mit 35 % eine fremde Technologie; der Eroberer wird befördert.
+- **Belagerung** (`besieged`): feindliche Kampfeinheit neben der Stadt → Heilung 3 statt 15, Nahrungsvorrat höchstens halb voll (kein Wachstum).
+- **Ehrgeiz der KI** (`aiDiplo`): Neben Groll erklärt ein deutlich stärkerer Nachbar mit nahen Städten auch aus Landgier den Krieg (Wahrscheinlichkeit nach Schwierigkeit und Angriffslust des Volkes). `armsWatch` warnt Menschen, wenn ein unfreundliches Reich in zehn Runden um 35 % aufrüstet.
+- **Unterhalt** (`upkeepOf` in `rules/economy.js`): Gebäude ab Kosten 60 → 1 Gold, ab 120 → 2 Gold (Weltwunder frei, Ersatzgebäude einmal); Einheiten über Städte + 3 je 1 Gold. Finanzübersicht über die Goldanzeige (`finModal`).
+- **KI kauft** (`aiBuy` in `ai.js`): Über einer Rücklage von (40 + 15 × Städte) × Tempo kauft sie Bauaufträge, im Krieg zuerst Truppen – nur bei positivem Einkommen.
+- Wundersieg jetzt 8 Weltwunder. Messung Episch: ≈ 325 Runden, 1–3 Kriege und mehrere Eroberungen je Partie, Goldvorrat im Median 100–300 statt Tausenden.

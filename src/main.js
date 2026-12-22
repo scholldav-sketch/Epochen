@@ -90,6 +90,7 @@ import {
   hapModal,
   legendModal,
   victoryModal,
+  finModal,
   aboutModal,
   wonderView,
   achModal,
@@ -572,6 +573,9 @@ document.addEventListener('click', (e) => {
       break;
     case 'rank':
       rankModal(arg);
+      break;
+    case 'fin':
+      finModal();
       break;
     case 'help':
       helpModal();
