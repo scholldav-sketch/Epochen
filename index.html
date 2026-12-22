@@ -12,7 +12,6 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Epochen" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta
       name="claude:search"
       content="Epochen ist ein spielbarer Prototyp eines rundenbasierten 4X-Strategiespiels im Stil von Civilization 1, gebaut fürs Smartphone im Hochformat. Man gründet Städte auf einer Hexkarte, erforscht Technologien, führt Krieg gegen KI-Reiche, verwaltet eine reichsweite Zufriedenheit mit Rebellen und wählt Sozialpolitiken und Ideologien wie in Civilization 5. Retro-Look mit dunklem Interface und bunter Hexkarte."
@@ -89,12 +88,8 @@
       #app {
         display: grid;
         grid-template-rows: auto 1fr auto auto;
-        /* fest über den ganzen Bildschirm: iOS rechnet 100dvh in installierten Web-Apps um die Statusleiste zu kurz */
         position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: var(--appH, 100%);
+        inset: 0;
         max-width: 1400px;
         margin: 0 auto;
       }
@@ -632,7 +627,6 @@
       #modal {
         position: fixed;
         inset: 0;
-        height: var(--appH, auto);
         background: rgba(3, 10, 12, 0.72);
         display: flex;
         align-items: flex-end;
@@ -1474,7 +1468,6 @@
       #pass {
         position: fixed;
         inset: 0;
-        height: var(--appH, auto);
         z-index: 45;
         display: flex;
         flex-direction: column;
@@ -1541,7 +1534,6 @@
       #start {
         position: fixed;
         inset: 0;
-        height: var(--appH, auto);
         z-index: 20;
         overflow: auto;
         background:
