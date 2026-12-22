@@ -620,6 +620,7 @@
         }
         #main {
           flex: 1;
+          min-width: 0;
           min-height: 52px;
           border-radius: 12px;
           background: var(--acc);
@@ -627,6 +628,32 @@
           font:
             700 16px Rubik,
             sans-serif;
+          line-height: 1.15;
+          padding: 4px 6px;
+          overflow-wrap: anywhere;
+        }
+        /* schmale Handys (iPhone SE): Leiste kompakter, damit „Forschung wählen“ passt */
+        @media (max-width: 380px) {
+          #nav {
+            gap: 4px;
+            padding-left: 6px;
+            padding-right: 6px;
+          }
+          #nav .nb {
+            min-width: 50px;
+            padding: 4px 4px;
+            font-size: 11px;
+          }
+          #main {
+            font-size: 14px;
+          }
+          /* Breite nach Inhalt verteilen, damit lange Wörter wie „Ausgewogen“ passen */
+          .seg button {
+            flex: 1 1 auto;
+            font-size: 12px;
+            padding-left: 3px;
+            padding-right: 3px;
+          }
         }
       </style>
       <nav id="nav">
@@ -1324,6 +1351,7 @@
         font-size: 14px;
         line-height: 1.4;
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+        z-index: 6;
       }
       #tip[hidden] {
         display: none;

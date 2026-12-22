@@ -105,8 +105,9 @@ export function createGame(n, d, sp, pk, op, mo) {
       // beste Fußtruppe, die das Reich zu Beginn kennt
       const foot = LINES[0].filter((u) => !UN[u].t || G.civs[k].techs[UN[u].t]).pop() || 'warrior';
       if (fr[0] != null) G.units.push(mkUnit(k, era ? foot : 'warrior', fr[0]));
-      if (era && fr[3] != null) G.units.push(mkUnit(k, 'settler', fr[3]));
-      if (era && fr[4] != null) G.units.push(mkUnit(k, 'worker', fr[4]));
+      // an der Küste fehlen oft Nachbarfelder: dann aufs Startfeld (bis zu 5 Einheiten dürfen dort stehen)
+      if (era) G.units.push(mkUnit(k, 'settler', fr[3] ?? s));
+      if (era) G.units.push(mkUnit(k, 'worker', fr[4] ?? s));
       if (fr[1] != null) G.units.push(mkUnit(k, 'scout', fr[1]));
       if (G.civs[k].ai && DIFF[d].extra && fr[2] != null)
         G.units.push(mkUnit(k, era ? foot : 'warrior', fr[2]));

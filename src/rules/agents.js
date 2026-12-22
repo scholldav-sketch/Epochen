@@ -6,7 +6,7 @@ import { addAtt, addHap, eraOf } from './events.js';
 import { canRes, learn } from './tech.js';
 import { hostileAt, isRoad, landDist, removeUnit } from './units.js';
 import { G, SM, citiesOf, cityAt, civ, log, notes, rnd } from '../state.js';
-import { nbrs } from '../hex.js';
+import { Heap, nbrs } from '../hex.js';
 
 const city = (id) => G.cities.find((c) => c.id === id);
 
@@ -28,17 +28,26 @@ export function seaOk(cid, i) {
 }
 // Kosten eines Schrittes a → b für einen Händler (Infinity = nicht möglich).
 // An Bord und von Bord geht es nur in Städten (Häfen).
-export function tradeStep(cid, a, b, goal) {
+// Prüfungen, die nur vom Zielfeld abhängen (je Wegsuche zwischengespeichert): 1 = frei, 2 = gesperrt
+function tileOk(cid, b, goal) {
+  const ct = cityAt(b);
+  if (hostileAt(b, cid)) return 2;
+  if (ct && b !== goal && ct.civ !== cid) return 2;
+  if (cid === 0 && !G.seen[b]) return 2;
+  if (G.tiles[b].t === 'water' && !seaOk(cid, b)) return 2;
+  return 1;
+}
+export function tradeStep(cid, a, b, goal, cache) {
   const A = G.tiles[a],
     B = G.tiles[b],
     wa = A.t === 'water',
-    wb = B.t === 'water',
-    ct = cityAt(b);
-  if (hostileAt(b, cid)) return Infinity;
-  if (ct && b !== goal && ct.civ !== cid) return Infinity;
-  if (cid === 0 && !G.seen[b]) return Infinity;
+    wb = B.t === 'water';
+  if (cache) {
+    if (!cache[b]) cache[b] = tileOk(cid, b, goal);
+    if (cache[b] === 2) return Infinity;
+  } else if (tileOk(cid, b, goal) === 2) return Infinity;
+  const ct = cityAt(b);
   if (wb) {
-    if (!seaOk(cid, b)) return Infinity;
     if (!wa && !cityAt(a)) return Infinity;
     return 0.5;
   }
@@ -50,19 +59,20 @@ export function tradePath(cid, from, to, max = 40) {
     d = new Float64Array(N).fill(Infinity),
     pv = new Int32Array(N).fill(-1);
   d[from] = 0;
-  const open = [from];
-  while (open.length) {
-    let b = 0;
-    for (let k = 1; k < open.length; k++) if (d[open[k]] < d[open[b]]) b = k;
-    const cur = open.splice(b, 1)[0];
+  const open = new Heap(),
+    cache = new Int8Array(N),
+    h = (i) => dist(i, to) / 3;
+  open.push(h(from), from);
+  while (open.size) {
+    const cur = open.pop();
     if (cur === to) break;
     if (d[cur] > max) continue;
     for (const n of nbrs(cur)) {
-      const nd = d[cur] + tradeStep(cid, cur, n, to);
+      const nd = d[cur] + tradeStep(cid, cur, n, to, cache);
       if (nd < d[n]) {
         d[n] = nd;
         pv[n] = cur;
-        open.push(n);
+        open.push(nd + h(n), n);
       }
     }
   }

@@ -34,12 +34,18 @@ export function slotMeta(g) {
     mtype: (g.map && g.map.type) || 'cont',
   };
 }
+// Meldung an die Oberfläche, wenn nicht gespeichert werden konnte (Speicher voll)
+let onSaveFail = null;
+export function setOnSaveFail(f) {
+  onSaveFail = f;
+}
 export function save() {
   if (!G) return;
   if (!G.gid) G.gid = newGid();
   const data = JSON.stringify(G);
+  // früher lag hier eine zweite vollständige Kopie; die belegte nur Speicher
   try {
-    localStorage.setItem(KEY, data);
+    localStorage.removeItem(KEY);
   } catch (e) {}
   // Spielstand des Spiels kurz danach aktualisieren (fasst schnelle Folgen zusammen)
   clearTimeout(pending);
@@ -48,7 +54,7 @@ export function save() {
   pending = setTimeout(() => {
     putSlot(gid, meta, data)
       .then(() => onSaved && onSaved(gid, meta, data))
-      .catch(() => {});
+      .catch((e) => onSaveFail && onSaveFail(e));
   }, 250);
 }
 // Sofort speichern (z. B. „Spiel speichern“); liefert den Eintrag
@@ -58,7 +64,7 @@ export async function saveNow() {
   const data = JSON.stringify(G),
     meta = slotMeta(G);
   try {
-    localStorage.setItem(KEY, data);
+    localStorage.removeItem(KEY);
   } catch (e) {}
   const e = await putSlot(G.gid, meta, data);
   if (onSaved) await onSaved(G.gid, meta, data);
@@ -117,7 +123,7 @@ export function migrate(g) {
 
 // ---------- Gespeicherte Spiele (Spielstände im Spiel, ohne Datei) ----------
 // Im Browser liegen sie im localStorage, in der App (Capacitor) als Dateien im App-Speicher.
-export const MAXSLOTS = 40;
+export const MAXSLOTS = 25;
 const IDX = 'epochen-slots',
   SK = (id) => 'epochen-slot-' + id;
 function native() {
@@ -174,7 +180,23 @@ export async function putSlot(id, meta, data) {
   if (native()) {
     const { F, dir, enc } = await nfs();
     await F.writeFile({ path: `saves/${id}.json`, data, directory: dir, encoding: enc, recursive: true });
-  } else localStorage.setItem(SK(id), data);
+  } else {
+    // Browser-Speicher (etwa 5 MB) voll: älteste andere Spielstände löschen, beendete zuerst
+    for (let tries = 0; ; tries++) {
+      try {
+        localStorage.setItem(SK(id), data);
+        break;
+      } catch (err) {
+        const drop = list
+          .filter((x) => x.id !== id)
+          .sort((a, b) => (b.over ? 1 : 0) - (a.over ? 1 : 0) || a.t - b.t)[0];
+        if (!drop || tries > 30) throw err;
+        await removeData(drop.id);
+        list = list.filter((x) => x.id !== drop.id);
+        e.freed = (e.freed || 0) + 1;
+      }
+    }
+  }
   list = list.filter((x) => x.id !== id);
   list.push(e);
   await writeIdx(list);

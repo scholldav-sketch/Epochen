@@ -1,6 +1,6 @@
 // Regeln: Bewegung, Kampf, Eroberung, Arbeiter, Sicht.
 import { IMP, LINES, RES, TD, TER, UN } from '../data.js';
-import { dist, nbrs, ringR } from '../hex.js';
+import { dist, nbrs, ringR, Heap } from '../hex.js';
 import { hasRes, isEnemy } from './diplomacy.js';
 import { bestMil, fx, notForCiv, replOf, roadTurns, suggest } from './economy.js';
 import { enterRuin } from './events.js';
@@ -177,27 +177,35 @@ export function path(u, goal) {
     d = new Float64Array(N).fill(Infinity),
     pv = new Int32Array(N).fill(-1);
   d[u.i] = 0;
-  const open = [u.i];
-  while (open.length) {
-    let b = 0;
-    for (let k = 1; k < open.length; k++) if (d[open[k]] < d[open[b]]) b = k;
-    const cur = open.splice(b, 1)[0];
+  // A*: Schätzung = Abstand × billigster Schritt (Straße); Felder-Prüfung je Suche zwischengespeichert
+  const h = (i) => dist(i, goal) / 3,
+    ok = new Int8Array(N),
+    open = new Heap();
+  open.push(h(u.i), u.i);
+  while (open.size) {
+    const cur = open.pop();
     if (cur === goal) break;
+    if (d[cur] === Infinity) continue;
     for (const n of nbrs(cur)) {
-      if (!canEnter(u, n) && !(n === goal && canAtk(u, n) && hostileAt(n, u.civ))) continue;
-      if (u.civ === 0 && !G.seen[n]) continue;
-      if (n === goal && spyTarget(u, n)) {
-        // Spion: fremde Stadt als Ziel ist erlaubt
-      } else if (n !== goal) {
-        if (!roomFor(u, n)) continue;
-        const ct = cityAt(n);
-        if (ct && ct.civ !== u.civ) continue;
+      if (n === goal) {
+        if (!canEnter(u, n) && !(canAtk(u, n) && hostileAt(n, u.civ)) && !spyTarget(u, n)) continue;
+        if (u.civ === 0 && !G.seen[n]) continue;
+      } else {
+        // 1 = begehbar, 2 = gesperrt
+        if (!ok[n]) {
+          const ct = cityAt(n);
+          ok[n] =
+            canEnter(u, n) && !(u.civ === 0 && !G.seen[n]) && roomFor(u, n) && !(ct && ct.civ !== u.civ)
+              ? 1
+              : 2;
+        }
+        if (ok[n] === 2) continue;
       }
       const nd = d[cur] + ecost(cur, n);
       if (nd < d[n]) {
         d[n] = nd;
         pv[n] = cur;
-        open.push(n);
+        open.push(nd + h(n), n);
       }
     }
   }
@@ -229,6 +237,7 @@ export function reach(u) {
         continue;
       }
       if (!canEnter(u, n)) continue;
+      if (cityAt(n) && cityAt(n).civ !== u.civ) continue;
       if (!roomFor(u, n)) continue;
       const nd = d[cur] + ecost(cur, n);
       if (nd < d[n]) {
@@ -264,6 +273,8 @@ export function moveUnit(u, goal, atk) {
       u.goto = null;
       return;
     }
+    // fremde Städte betritt man nur als Angreifer oder Spion
+    if (cityAt(n) && cityAt(n).civ !== u.civ && !UN[u.type].trade) break;
     if (!roomFor(u, n)) break;
     u.mp = Math.max(0, u.mp - ecost(u.i, n));
     if (u.mp < 0.01) u.mp = 0;
@@ -393,7 +404,8 @@ export function attack(u, i) {
         );
         if (them && !me) log(0, `Ein Händler wurde überfallen.`);
       }
-      if (!ct && canEnter(u, i)) u.i = i;
+      // nur vorrücken, wenn das Feld jetzt leer ist (friedliche Einheiten anderer Reiche bleiben stehen)
+      if (!ct && canEnter(u, i) && !unitsAt(i).length) u.i = i;
       log(
         u.civ,
         all.length > 1

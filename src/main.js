@@ -69,7 +69,7 @@ import {
   visible,
   winProb,
 } from './rules/units.js';
-import { loadSave, migrate, save, setOnSaved } from './save.js';
+import { loadSave, migrate, save, setOnSaved, setOnSaveFail } from './save.js';
 import { G, P, SM, citiesOf, cityAt, civ, hooks, log, notes, room, unitAt, unitsOf } from './state.js';
 import { audience, dipModal, eventResult, nextOffer } from './ui/audience.js';
 import { resolveOffer } from './rules/events.js';
@@ -1260,6 +1260,12 @@ $('#verTxt').textContent = 'Version ' + __APP_VERSION__;
 initPwa();
 initFolder();
 // Jeder gespeicherte Spielstand geht auch in den Sicherungsordner (falls gewählt)
+setOnSaveFail(() =>
+  toast(
+    'Speichern fehlgeschlagen: Der Speicher ist voll. Lösche alte Spielstände oder sichere das Spiel als Datei (Menü → Sicherung).',
+    'bad',
+  ),
+);
 setOnSaved((gid, meta, data) =>
   backupGame(gid, meta, data, () => toast('Sicherungsordner: Zugriff erneuern unter Menü → Sicherung.')),
 );

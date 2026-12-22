@@ -86,3 +86,53 @@ export function pick(wx, wy) {
   if (x < 0 || y < 0 || x >= G.W || y >= G.H) return -1;
   return idx(x, y);
 }
+
+// kleine Prioritätswarteschlange (Binärheap) für die Wegsuche: push(prio, wert), pop() → wert
+export class Heap {
+  constructor() {
+    this.p = [];
+    this.v = [];
+  }
+  get size() {
+    return this.v.length;
+  }
+  push(pr, val) {
+    const p = this.p,
+      v = this.v;
+    let i = v.length;
+    p.push(pr);
+    v.push(val);
+    while (i > 0) {
+      const j = (i - 1) >> 1;
+      if (p[j] <= pr) break;
+      p[i] = p[j];
+      v[i] = v[j];
+      i = j;
+    }
+    p[i] = pr;
+    v[i] = val;
+  }
+  pop() {
+    const p = this.p,
+      v = this.v,
+      top = v[0],
+      lp = p.pop(),
+      lv = v.pop(),
+      n = v.length;
+    if (n) {
+      let i = 0;
+      for (;;) {
+        let c = 2 * i + 1;
+        if (c >= n) break;
+        if (c + 1 < n && p[c + 1] < p[c]) c++;
+        if (p[c] >= lp) break;
+        p[i] = p[c];
+        v[i] = v[c];
+        i = c;
+      }
+      p[i] = lp;
+      v[i] = lv;
+    }
+    return top;
+  }
+}
