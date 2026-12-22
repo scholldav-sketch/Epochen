@@ -4,7 +4,8 @@ import { toast } from './hud.js';
 import { closeModal, openModal } from './modals.js';
 import { setModalKind } from './uistate.js';
 
-let deferred = null;
+let deferred = null,
+  swReg = null;
 const standalone = () =>
   (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 const native = () =>
@@ -44,6 +45,7 @@ export function initPwa() {
     navigator.serviceWorker
       .register('./sw.js')
       .then((reg) => {
+        swReg = reg;
         const offer = (w) => {
           if (!w || !navigator.serviceWorker.controller) return;
           const b = $('#updBar');
@@ -106,4 +108,35 @@ function askInstall(kind) {
         : `<div class="acts"><button class="btn pri" data-act="install" id="instNow" style="flex:1">📲 Jetzt installieren</button><button class="btn" data-act="mclose">Später</button></div>`
     }`,
   );
+}
+
+// Knopf „Aktualisieren“: nach einer neuen Version suchen und sie sofort laden
+export async function checkUpdate() {
+  const ver = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '';
+  if (!swReg || !navigator.serviceWorker || !navigator.serviceWorker.controller) {
+    // ohne Service Worker (Artefakt, App, erster Besuch): einfach neu laden
+    if (native() || !topLevel()) return toast(`Du spielst Version ${ver}.`);
+    return location.reload();
+  }
+  toast('Suche nach einer neuen Version …');
+  const take = (w) => {
+    toast('Neue Version gefunden – wird geladen.', 'good');
+    w.postMessage('skipWaiting');
+    // falls der Wechsel ausbleibt, trotzdem neu laden
+    setTimeout(() => location.reload(), 2500);
+  };
+  try {
+    await swReg.update();
+  } catch (e) {
+    return toast('Keine Verbindung – versuch es später noch einmal.', 'bad');
+  }
+  if (swReg.waiting) return take(swReg.waiting);
+  const w = swReg.installing;
+  if (w) {
+    w.addEventListener('statechange', () => {
+      if (w.state === 'installed') take(w);
+    });
+    return;
+  }
+  toast(`Du hast schon die neueste Version (${ver}).`);
 }

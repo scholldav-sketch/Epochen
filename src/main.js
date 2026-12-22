@@ -1,5 +1,5 @@
 // Schriften lokal eingebettet (SIL Open Font License), damit das Spiel offline vollständig funktioniert
-import { initPwa, installApp } from './ui/pwa.js';
+import { initPwa, checkUpdate, installApp } from './ui/pwa.js';
 import { achCheck } from './ui/achieve.js';
 import { privacyModal } from './ui/legal.js';
 import { backupGame, initFolder } from './ui/backup.js';
@@ -418,6 +418,7 @@ document.addEventListener('click', (e) => {
       'folderforget',
       'fload',
       'install',
+      'update',
     ].includes(a)
   )
     return;
@@ -470,6 +471,9 @@ document.addEventListener('click', (e) => {
       break;
     case 'install':
       installApp();
+      break;
+    case 'update':
+      checkUpdate();
       break;
     case 'slotsave':
       slotSave();
