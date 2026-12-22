@@ -1,5 +1,5 @@
 // Regeln: Händler (Handelswege zu Land und zur See) und Spione.
-import { TD, TER, UN } from '../data.js';
+import { BU, TD, TER, UN } from '../data.js';
 import { dist } from '../hex.js';
 import { atWar, met } from './diplomacy.js';
 import { addAtt, addHap, eraOf } from './events.js';
@@ -13,7 +13,9 @@ const city = (id) => G.cities.find((c) => c.id === id);
 // ---------- Händler ----------
 // Handelswege je Stadt: 1, Markt +1, Hafen +1
 export function routeCap(ct) {
-  return 1 + (ct.blds.market ? 1 : 0) + (ct.blds.harbor ? 1 : 0);
+  let n = 1 + (ct.blds.market ? 1 : 0) + (ct.blds.harbor ? 1 : 0);
+  for (const k in ct.blds) if (BU[k] && BU[k].routes) n += BU[k].routes;
+  return n;
 }
 export function tradersOf(ct) {
   return G.units.filter((u) => UN[u.type].trade && u.home === ct.id).length;

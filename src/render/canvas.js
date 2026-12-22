@@ -1,5 +1,5 @@
 // Zeichnen der Karte.
-import { BU, RES, TER, UN } from '../data.js';
+import { BU, ICON, RES, TER, UN } from '../data.js';
 import { OX, OY, R, SQ, dirN, hxy, nbrs } from '../hex.js';
 import { animLoop, animRun, anims, drawAnims } from './effects.js';
 import { UICON } from './unitIcons.js';
@@ -356,6 +356,16 @@ export function drawUnit(u, px, py, small) {
     cx.scale(r / 50, r / 50);
     cx.fillStyle = tx;
     cx.fill(ip);
+  } else if (ICON[u.type]) {
+    // Einheiten ohne Silhouette: Strichsymbol (Raster 24)
+    const k = (r * 1.25) / 24;
+    cx.translate(x - 12 * k, y - 12 * k);
+    cx.scale(k, k);
+    cx.strokeStyle = tx;
+    cx.lineWidth = 2.2;
+    cx.lineCap = 'round';
+    cx.lineJoin = 'round';
+    cx.stroke(IP['i:' + u.type] || (IP['i:' + u.type] = new Path2D(ICON[u.type])));
   }
   cx.restore();
   cx.beginPath();

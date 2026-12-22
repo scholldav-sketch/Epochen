@@ -1203,7 +1203,7 @@ export function resolveOffer(o, k) {
 }
 
 // ---------- Siegwege ----------
-export const VIC = { cult: 3000, wonders: 7 };
+export const VIC = { cult: 4500, wonders: 7 };
 // Kultursieg: gesammelte Kultur über die ganze Partie
 export function cultGoal() {
   return Math.round(VIC.cult * SM());

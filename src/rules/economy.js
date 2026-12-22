@@ -8,7 +8,7 @@ import { checkPromises } from './events.js';
 import { finishGame, winFor } from './turn.js';
 import { removeUnit } from './units.js';
 import { routeCap, tradersOf } from './agents.js';
-import { G, SM, citiesOf, cityAt, civ, hooks, log, rnd, unitAt, unitsOf, room } from '../state.js';
+import { G, SM, SMB, SMU, citiesOf, cityAt, civ, hooks, log, rnd, unitAt, unitsOf, room } from '../state.js';
 
 export function resVis(r, cid) {
   return !RES[r].rev || (cid >= 0 && !!civ(cid).techs[RES[r].rev]);
@@ -126,6 +126,7 @@ export function happy(c, e) {
   let calm = 0,
     bath = 0,
     plaza = 0;
+  const bhap = [];
   for (const ct of cs) {
     if (ct.calm > G.turn) {
       calm++;
@@ -138,6 +139,12 @@ export function happy(c, e) {
     if (ct.blds.library) lib++;
     if (ct.blds.bath) bath++;
     if (ct.blds.plaza) plaza++;
+    for (const k in ct.blds) if (BU[k] && BU[k].hap) bhap.push([BU[k].n, BU[k].hap]);
+  }
+  {
+    const m = new Map();
+    for (const [n, v] of bhap) m.set(n, (m.get(n) || 0) + v);
+    for (const [n, v] of m) add(n, v);
   }
   add('Tempel', tem * (2 + (e.templeHap || 0) + (hasW(c.id, 'dome') ? 2 : 0)));
   add(
@@ -234,6 +241,24 @@ export function cityY(ct, e) {
   if (B.granary) f += 2;
   if (B.workshop) p += 1;
   if (B.market) g += 1;
+  // allgemeine Gebäudewirkungen (Felder f, p, g, sci, cult, pp, gp, sp in BU)
+  let xpp = 0,
+    xgp = 0,
+    xsp = 0,
+    xsci = 0,
+    xcult = 0;
+  for (const k in B) {
+    const b = BU[k];
+    if (!b) continue;
+    f += b.f || 0;
+    p += b.p || 0;
+    g += b.g || 0;
+    xsci += b.sci || 0;
+    xcult += b.cult || 0;
+    xpp += (b.pp || 0) / 100;
+    xgp += (b.gp || 0) / 100;
+    xsp += (b.sp || 0) / 100;
+  }
   p += e.prodCity || 0;
   g += e.goldCity || 0;
   let sci =
@@ -242,7 +267,8 @@ export function cityY(ct, e) {
     (B.library ? 2 : 0) +
     (B.greatlib ? 3 : 0) +
     (e.sciCity && ct.pop >= 3 ? e.sciCity : 0) +
-    (ct.cap ? 2 : 0);
+    (ct.cap ? 2 : 0) +
+    xsci;
   let cult =
     G.tiles.filter((T) => T.oc === ct.id && T.imp && T.r === 'wine').length +
     1 +
@@ -252,19 +278,20 @@ export function cityY(ct, e) {
     (e.cultWonder ? e.cultWonder * Object.keys(B).filter((k) => BU[k] && BU[k].w).length : 0) +
     (B.temple ? 1 : 0) +
     (B.oracle ? 3 : 0) +
-    (e.cultCity || 0);
+    (e.cultCity || 0) +
+    xcult;
   const wD = hasW(ct.civ, 'dam'),
     wL = hasW(ct.civ, 'liberty');
   const pc = (k, b) => 1 + (e[k] || 0) / 100 + b;
   f *= pc('food', 0);
   p *= pc(
     'prod',
-    (B.workshop ? 0.25 : 0) + (B.factory ? 0.5 : 0) + (B.pyramids ? 0.25 : 0) + (wD ? 0.25 : 0),
+    (B.workshop ? 0.25 : 0) + (B.factory ? 0.5 : 0) + (B.pyramids ? 0.25 : 0) + (wD ? 0.25 : 0) + xpp,
   );
-  g *= pc('gold', (B.market ? 0.5 : 0) + (B.bank ? 0.3 : 0));
+  g *= pc('gold', (B.market ? 0.5 : 0) + (B.bank ? 0.3 : 0) + xgp);
   sci *= pc(
     'sci',
-    (B.library ? 0.5 : 0) + (B.university ? 0.5 : 0) + (B.lab ? 0.5 : 0) + (B.observatory ? 0.5 : 0),
+    (B.library ? 0.5 : 0) + (B.university ? 0.5 : 0) + (B.lab ? 0.5 : 0) + (B.observatory ? 0.5 : 0) + xsp,
   );
   cult *= pc('cult', wL ? 0.25 : 0);
   // simPlayer: nur für die Balance-Simulation – Spielerplatz ohne KI-Schwierigkeitsfaktor
@@ -276,7 +303,7 @@ export function cityY(ct, e) {
   return { f, p, g, sci, cult, s: f - ct.pop * 2, worked };
 }
 export function itemCost(k) {
-  return Math.round((UN[k] ? UN[k].c : BU[k] ? BU[k].c : 0) * SM());
+  return Math.round(UN[k] ? UN[k].c * SMU() : BU[k] ? BU[k].c * SMB() : 0);
 }
 export function itemMul(k, e, ct) {
   let m = 1;
@@ -309,6 +336,7 @@ export function whyNot(ct, k) {
   const r = resWhy(ct.civ, k);
   if (r) return r;
   if (k === 'spaceship' && !ct.blds.lab) return 'benötigt ein Forschungslabor in dieser Stadt';
+  if (BU[k] && BU[k].needB && !ct.blds[BU[k].needB]) return 'benötigt ' + BU[BU[k].needB].n;
   if (k === 'trader' && tradersOf(ct) >= routeCap(ct))
     return `alle ${routeCap(ct)} Handelswege belegt – Markt und Hafen geben je einen weiteren`;
   return '';
@@ -324,6 +352,7 @@ export function canBuild(ct, k) {
   if (!b || ct.blds[k]) return false;
   if (b.t && !c.techs[b.t]) return false;
   if (b.coast && !coastal(ct)) return false;
+  if (b.needB && !ct.blds[b.needB]) return false;
   if (b.w && (G.wonders || {})[k] != null) return false;
   if (b.w && G.cities.some((x) => x.civ === c.id && x !== ct && x.build === k)) return false;
   if (k === 'spaceship' && G.cities.some((x) => x.civ === c.id && x !== ct && x.build === 'spaceship'))
@@ -500,6 +529,7 @@ export function produce(ct, c, e, m) {
     if (k === 'settler') ct.pop--;
     const nu = mkUnit(c.id, k, sp);
     if (UN[k].trade) nu.home = ct.id;
+    if (ct.blds.academy && UN[k].s > 0 && !UN[k].naval) nu.vet = 1;
     G.units.push(nu);
     if (c.id === 0) hooks.snd('built');
     if (c.id === 0) log(0, `${ct.name}: ${UN[k].n} fertig`);

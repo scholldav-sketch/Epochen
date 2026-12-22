@@ -1,13 +1,15 @@
 // Regeln: Forschung, Sozialpolitiken, Ideologien.
 import { ID, PT, TD, TE } from '../data.js';
 import { freeSpot, mkUnit } from './economy.js';
-import { G, SM, citiesOf, hooks, log } from '../state.js';
+import { G, SM, SMT, citiesOf, hooks, log } from '../state.js';
 
 export function techCost(id, c) {
   const t = TD[id],
     k = TE.filter((x) => x[2] === t.era).findIndex((x) => x[0] === id),
     half = id === 'iron' && c && c.people === 'hittite';
-  return Math.round(([35, 75, 140, 220, 320][t.era] + 8 * k) * SM() * (half ? 0.5 : 1));
+  // steile Kurve über die Epochen, innerhalb einer Epoche wird jede Stufe etwas teurer
+  const base = [19, 48, 165, 260, 420][t.era];
+  return Math.round(base * (1 + 0.08 * k) * SMT() * (half ? 0.5 : 1));
 }
 export function preOk(c, p) {
   return p.split('|').some((x) => c.techs[x]);

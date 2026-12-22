@@ -4,6 +4,19 @@ import { SPEED, UN } from './data.js';
 export function SM() {
   return SPEED[G.speed ?? 0].m;
 }
+// getrennte Tempofaktoren: Forschung, Einheiten, Gebäude
+export function SMT() {
+  const s = SPEED[G.speed ?? 0];
+  return s.t ?? s.m;
+}
+export function SMU() {
+  const s = SPEED[G.speed ?? 0];
+  return s.u ?? s.m;
+}
+export function SMB() {
+  const s = SPEED[G.speed ?? 0];
+  return s.b ?? s.m;
+}
 export const hooks = {
   cityRemoved() {},
   unitRemoved() {},

@@ -281,14 +281,15 @@ export function cgp(ct) {
 }
 export function uStr(u, def, oppGp) {
   const e = fx(civ(u.civ));
-  let s = UN[u.type].s * (1 + (e.combat || 0) / 100);
+  let s = UN[u.type].s * (1 + (e.combat || 0) / 100) * (u.vet ? 1.2 : 1);
   if (def) {
     let b = TER[G.tiles[u.i].t].def || 0;
     if (u.fort && !UN[u.type].naval) b += 0.25;
     const ct = cityAt(u.i);
-    if (ct) b += 0.5 + (ct.blds.walls ? 0.5 : 0);
+    if (ct) b += 0.5 + (ct.blds.walls ? 0.5 : 0) + (ct.blds.castle ? 0.25 : 0);
     s *= 1 + b;
     if (UN[u.type].siege) s *= 0.6;
+    if (UN[u.type].dfb) s *= UN[u.type].dfb;
   }
   if (oppGp === false && UN[u.type].gp) s *= 1.25;
   if (!def && UN[u.type].atk) s *= UN[u.type].atk;
@@ -299,6 +300,7 @@ export function cStr(ct, oppGp) {
   return (
     (Math.max(6, UN[bestMil(c)].s * 0.9) + ct.pop * 1.5) *
     (ct.blds.walls ? 1.5 : 1) *
+    (ct.blds.castle ? 1.25 : 1) *
     (oppGp === false && cgp(ct) ? 1.25 : 1)
   );
 }
