@@ -88,7 +88,9 @@
       #app {
         display: grid;
         grid-template-rows: auto 1fr auto auto;
-        height: 100dvh;
+        /* fest über den ganzen Bildschirm: iOS rechnet 100dvh in installierten Web-Apps um die Statusleiste zu kurz */
+        position: fixed;
+        inset: 0;
         max-width: 1400px;
         margin: 0 auto;
       }
@@ -97,9 +99,9 @@
         flex-wrap: wrap;
         gap: 6px;
         /* dunkler Streifen unter der Statusleiste: iOS zeichnet dort weich, die Anzeigen beginnen darunter */
-        padding: calc(26px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px
+        padding: calc(14px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px
           calc(10px + env(safe-area-inset-left));
-        background: linear-gradient(#050f12 0 calc(16px + env(safe-area-inset-top)), var(--pan) 0);
+        background: linear-gradient(#050f12 0 calc(6px + env(safe-area-inset-top)), var(--pan) 0);
         border-bottom: 1px solid var(--line);
       }
       .chip {
@@ -530,7 +532,7 @@
         #nav {
           display: flex;
           gap: 6px;
-          padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+          padding: 8px 10px max(8px, calc(env(safe-area-inset-bottom) - 6px));
           background: var(--pan);
           border-top: 1px solid var(--line);
         }
@@ -1374,7 +1376,7 @@
       }
       .mute {
         position: absolute;
-        top: calc(env(safe-area-inset-top) + 30px);
+        top: calc(env(safe-area-inset-top) + 18px);
         right: 12px;
         z-index: 2;
         width: 48px;
@@ -1535,7 +1537,7 @@
         z-index: 20;
         overflow: auto;
         background:
-          linear-gradient(#050f12 0 calc(env(safe-area-inset-top) + 18px), transparent 0),
+          linear-gradient(#050f12 0 calc(env(safe-area-inset-top) + 8px), transparent 0),
           radial-gradient(120% 80% at 70% 0%, #1d4a52 0%, #0a1b20 60%);
       }
       #start[hidden] {
@@ -1560,7 +1562,7 @@
       .st .hero {
         /* beginnt unterhalb der Statusleiste mit etwas Abstand; darüber bleibt ein dunkler Streifen */
         height: clamp(190px, 52vw, 300px);
-        margin: -14px calc(50% - 50vw) -46px;
+        margin: -24px calc(50% - 50vw) -46px;
         background: var(--hero) center / cover no-repeat;
         animation: heroPan 48s ease-in-out infinite alternate;
         -webkit-mask-image: linear-gradient(#000 70%, transparent);
