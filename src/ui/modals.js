@@ -57,7 +57,7 @@ import {
   readFolderFile,
   renewFolder,
 } from './backup.js';
-import { G, P, SM, citiesOf, civ, hooks, setG, unitsOf } from '../state.js';
+import { G, P, SM, citiesOf, civ, hooks, logMine, setG, unitsOf } from '../state.js';
 import { audience, dipModal } from './audience.js';
 import { passScreen } from './hotseat.js';
 import { nextUnits, render, select, toast } from './hud.js';
@@ -376,6 +376,7 @@ export function logModal() {
   openModal(
     'Chronik',
     `<ul class="logl">${G.log
+      .filter(logMine)
       .slice(0, 80)
       .map((l) => `<li><small>R ${l.t}</small>${l.m}</li>`)
       .join('')}</ul>`,

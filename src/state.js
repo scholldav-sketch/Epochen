@@ -70,9 +70,21 @@ export function room(i, cid, except) {
 export function cityAt(i) {
   return G.cities.find((c) => c.i === i);
 }
+// Empfänger einer Chronik-Meldung: Sitzplatz des Reiches (bleibt beim Hotseat-Tausch gleich), -1 = für alle
+function logSeat(cid, imp) {
+  if (imp) return -1;
+  const c = G.civs.find((x) => x.id === cid);
+  return c ? (c.seat ?? c.id) : -1;
+}
+// Gehört eine Chronik-Meldung zum Reich auf Platz 0? Alte Spielstände ohne Empfänger zeigen alles.
+export function logMine(e) {
+  if (e.w == null || e.w < 0) return true;
+  const me = G.civs.find((x) => x.id === 0);
+  return !me || e.w === (me.seat ?? 0);
+}
 export function log(cid, m, imp) {
-  G.log.unshift({ t: G.turn, m });
-  if (G.log.length > 150) G.log.length = 150;
+  G.log.unshift({ t: G.turn, m, w: logSeat(cid, imp) });
+  if (G.log.length > 300) G.log.length = 300;
   if (!G.hot) {
     if (cid === 0 || imp) notes.push(m);
     return;

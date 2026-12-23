@@ -9,7 +9,7 @@ import { createGame, hotEnd, runTurn } from '../rules/turn.js';
 import { passScreen } from './hotseat.js';
 import { canEnter, spyTarget, hostileAt, moveUnit, passable, path, visible } from '../rules/units.js';
 import { save } from '../save.js';
-import { G, P, cityAt, hooks, notes, unitAt, unitsAt } from '../state.js';
+import { G, P, cityAt, hooks, logMine, notes, unitAt, unitsAt } from '../state.js';
 import { nextOffer } from './audience.js';
 import { achCheck } from './achieve.js';
 import { mainState, nextUnits, render, select, showNotes, toast } from './hud.js';
@@ -103,7 +103,7 @@ function stopReason(log0) {
   const fresh = [];
   for (const e of G.log) {
     if (e === log0) break;
-    fresh.push(e.m);
+    if (logMine(e)) fresh.push(e.m);
   }
   const hit = fresh.find((m) => IMPORTANT.test(m));
   if (hit) return hit;

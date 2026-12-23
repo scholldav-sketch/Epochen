@@ -95,3 +95,19 @@ describe('Hotseat', () => {
     expect(seat2.inbox && seat2.inbox.length).toBeGreaterThan(0);
   });
 });
+
+import { log, logMine } from '../src/state.js';
+describe('Hotseat-Chronik', () => {
+  it('zeigt jedem Menschen nur seine eigenen und öffentliche Meldungen', () => {
+    createGame(3, 1, 1, 'sumer', ['egypt', 'akkad', 'shang'], { hum: [2] });
+    G.log = [];
+    log(0, 'geheim für Platz 0');
+    log(2, 'geheim für Platz 2');
+    log(1, 'nur für die KI');
+    log(1, 'für alle', true);
+    const mine = () => G.log.filter(logMine).map((e) => e.m);
+    expect(mine()).toEqual(['für alle', 'geheim für Platz 0']);
+    focus(2);
+    expect(mine()).toEqual(['für alle', 'geheim für Platz 2']);
+  });
+});

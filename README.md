@@ -245,6 +245,7 @@ abwechselnd auf einem Gerät, die übrigen Völker bleiben KI.
 - **Verdeckte Information:** Jeder Mensch hat seine eigene aufgedeckte Karte (`civ.seen`) und ein Postfach
   (`civ.inbox`), das nach „Ich bin bereit“ als Bericht erscheint. Angebote tragen den Empfänger `to`.
 - **Zwischen Menschen:** Krieg erklären, Frieden anbieten, Gold schenken und Handel vorschlagen (Angebot `hdeal`). Der andere antwortet in seinem Zug; ein angenommener Handel wird ein normaler Vertrag in `G.deals`.
+- **Chronik privat (ab 2.4.1):** Jeder Eintrag in `G.log` trägt den Sitzplatz des Empfängers `w` (−1 = öffentlich, über `imp`). `logMine(e)` in `state.js` zeigt in Chronik und Durchspiel-Stopp nur eigene und öffentliche Meldungen; das gilt auch im Einzelspiel für Meldungen an KI-Reiche. Alte Spielstände ohne `w` zeigen alles.
 - Im Hotseat gibt es keine Erfolge und kein Durchspielen mehrerer Runden per langem Druck.
 
 ## Übersicht
