@@ -2,7 +2,8 @@
 import { riconPath } from './icons.js';
 import { BU, ICON, RES, TER, UN } from '../data.js';
 import { OX, OY, R, SQ, dirN, hxy, nbrs } from '../hex.js';
-import { animLoop, animRun, anims, drawAnims } from './effects.js';
+import { RM, animLoop, animRun, anims, drawAnims } from './effects.js';
+import { drawRivers, drawShimmer, riverSegments } from './river.js';
 import { UICON } from './unitIcons.js';
 import { resVis } from '../rules/economy.js';
 import { defender, isRoad, path, visible } from '../rules/units.js';
@@ -462,33 +463,6 @@ export function draw() {
       cx.fillStyle = civ(T.own).color + '22';
       cx.fill();
     }
-    if (T.r && resVis(T.r, 0)) {
-      const rs = RES[T.r],
-        x = px + R * 0.42,
-        y = py + R * 0.4;
-      // Abzeichen in der Farbe der Ressource mit Symbol; Luxusgüter mit goldenem, strategische mit weißem Rand
-      cx.fillStyle = rs.c;
-      cx.beginPath();
-      cx.arc(x, y, 8, 0, 7);
-      cx.fill();
-      cx.strokeStyle = rs.lux ? '#ffe08a' : rs.strat ? '#ffffff' : 'rgba(0,0,0,.6)';
-      cx.lineWidth = rs.lux || rs.strat ? 2 : 1.5;
-      cx.stroke();
-      if (T.imp) {
-        cx.fillStyle = '#fff';
-        cx.fillRect(x - 7, y + 10, 14, 2.5);
-      }
-      const ic = riconPath(T.r);
-      if (ic) {
-        cx.save();
-        cx.translate(x - 6, y - 6);
-        cx.scale(0.5, 0.5);
-        cx.fillStyle = rs.strat && T.r !== 'horses' ? '#fff' : '#111';
-        cx.fill(ic);
-        cx.restore();
-      }
-    }
-    if (T.ruin) drawRuin(px - R * 0.12, py + R * 0.45);
   });
   // Küstenlinie: Sandsaum an Land-Wasser-Kanten
   cx.lineCap = 'round';
@@ -509,27 +483,8 @@ export function draw() {
     }
   });
   cx.stroke();
-  // Flüsse: von Feldmitte zu Feldmitte, an der Mündung bis zur Küste
-  for (const pass of [
-    ['#2c6f9c', 5],
-    ['#5fb2e0', 2.5],
-  ]) {
-    cx.strokeStyle = pass[0];
-    cx.lineWidth = pass[1];
-    cx.beginPath();
-    G.tiles.forEach((T, i) => {
-      if (T.rv == null || !G.seen[i]) return;
-      const [px, py] = hxy(i),
-        [qx, qy] = hxy(T.rv),
-        end = G.tiles[T.rv].t === 'water' ? 0.55 : 1,
-        mx = (px + qx) / 2 + (th(i, 7) - 0.5) * 6,
-        my = (py + qy) / 2 + (th(i, 8) - 0.5) * 6;
-      cx.moveTo(px, py);
-      if (end < 1) cx.quadraticCurveTo(mx, my, px + (qx - px) * end, py + (qy - py) * end);
-      else cx.quadraticCurveTo(mx, my, qx, qy);
-    });
-    cx.stroke();
-  }
+  const rivers = riverSegments(G.tiles).filter((r) => G.seen[r.i]);
+  drawRivers(cx, rivers);
   G.tiles.forEach((T, i) => {
     if (!G.seen[i] || !isRoad(i)) return;
     const [px, py] = hxy(i);
@@ -560,6 +515,38 @@ export function draw() {
     }
   });
   cx.lineCap = 'butt';
+  // Ressourcen und Ruinen erst jetzt, damit kein Fluss sie verdeckt
+  G.tiles.forEach((T, i) => {
+    if (!G.seen[i]) return;
+    const [px, py] = hxy(i);
+    if (T.r && resVis(T.r, 0)) {
+      const rs = RES[T.r],
+        x = px + R * 0.42,
+        y = py + R * 0.4;
+      // Abzeichen in der Farbe der Ressource mit Symbol; Luxusgüter mit goldenem, strategische mit weißem Rand
+      cx.fillStyle = rs.c;
+      cx.beginPath();
+      cx.arc(x, y, 8, 0, 7);
+      cx.fill();
+      cx.strokeStyle = rs.lux ? '#ffe08a' : rs.strat ? '#ffffff' : 'rgba(0,0,0,.6)';
+      cx.lineWidth = rs.lux || rs.strat ? 2 : 1.5;
+      cx.stroke();
+      if (T.imp) {
+        cx.fillStyle = '#fff';
+        cx.fillRect(x - 7, y + 10, 14, 2.5);
+      }
+      const ic = riconPath(T.r);
+      if (ic) {
+        cx.save();
+        cx.translate(x - 6, y - 6);
+        cx.scale(0.5, 0.5);
+        cx.fillStyle = rs.strat && T.r !== 'horses' ? '#fff' : '#111';
+        cx.fill(ic);
+        cx.restore();
+      }
+    }
+    if (T.ruin) drawRuin(px - R * 0.12, py + R * 0.45);
+  });
   G.tiles.forEach((T, i) => {
     if (!G.seen[i] || T.own < 0) return;
     const [px, py] = hxy(i);
@@ -745,4 +732,54 @@ export function draw() {
     if (!animRun) requestAnimationFrame(animLoop);
   }
   placeGlow();
+  shimmer = rivers.filter((r) => v[r.i]);
+  drawShimmerLayer();
 }
+// Glitzern auf eigener Ebene über der Karte, damit diese nicht ständig neu gezeichnet werden muss.
+// Städte, Einheiten und Abzeichen werden ausgespart.
+let shimmer = [];
+function drawShimmerLayer() {
+  const el = $('#shimmer');
+  if (!el || RM || !G) return;
+  if (el.width !== cv.width || el.height !== cv.height) {
+    el.width = cv.width;
+    el.height = cv.height;
+  }
+  const g = el.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, el.width, el.height);
+  const z = view.z * dpr;
+  g.setTransform(z, 0, 0, z, -view.x * z, -view.y * z);
+  const x0 = view.x - R,
+    y0 = view.y - R,
+    x1 = view.x + cw / view.z + R,
+    y1 = view.y + ch / view.z + R;
+  const inView = shimmer.filter((r) => {
+    const [x, y] = hxy(r.i);
+    return x > x0 && x < x1 && y > y0 && y < y1;
+  });
+  if (!inView.length) return;
+  drawShimmer(g, inView, performance.now() / 1000);
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = '#000';
+  const hole = (x, y, r) => {
+    g.beginPath();
+    g.arc(x, y, r, 0, 7);
+    g.fill();
+  };
+  for (const ct of G.cities) {
+    const [px, py] = hxy(ct.i);
+    hole(px, py, R * 0.8);
+    g.fillRect(px - R, py + R * 0.6, R * 2, 18);
+  }
+  for (const u of G.units) hole(...hxy(u.i), R * 0.55);
+  G.tiles.forEach((T, i) => {
+    const [px, py] = hxy(i);
+    if (T.r && resVis(T.r, 0)) hole(px + R * 0.42, py + R * 0.4, 10);
+    if (T.ruin) hole(px - R * 0.12, py + R * 0.2, 16);
+  });
+  g.globalCompositeOperation = 'source-over';
+}
+setInterval(() => {
+  if (shimmer.length && !document.hidden && $('#start')?.hidden) drawShimmerLayer();
+}, 90);

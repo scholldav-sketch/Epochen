@@ -544,10 +544,32 @@ export function nextQueued(ct) {
   }
   return null;
 }
+// Automatischer Ausbau: nächstes sinnvolles Gebäude. Keine Weltwunder, Einheiten oder Raumschiff.
+export function autoPick(ct) {
+  const c = civ(ct.civ),
+    ok = (k) => BU[k] && !BU[k].w && k !== 'spaceship' && canBuild(ct, k),
+    first = (list) => list.map((k) => replOf(c, k)).find(ok);
+  return (
+    (happy(c, fx(c)).v < 1 &&
+      first(['hearth', 'ancestors', 'temple', 'colosseum', 'cathedral', 'theater', 'stadium'])) ||
+    first(['hearth', 'monument', 'ancestors', 'granary', 'library', 'market', 'temple']) ||
+    Object.keys(BU)
+      .filter(ok)
+      .sort((a, b) => BU[a].c - BU[b].c)[0] ||
+    null
+  );
+}
+// Ein- und Ausschalten; eine untätige Stadt beginnt sofort
+export function setAuto(ct, on) {
+  ct.auto = on ? 1 : 0;
+  if (on && (!ct.build || ct.build === 'wealth')) ct.build = nextQueued(ct) || autoPick(ct) || 'wealth';
+}
 export function produce(ct, c, e, m) {
   let k = ct.build;
-  if (k && !UN[k] && !canBuild(ct, k)) k = ct.build = null;
+  if (k && !UN[k] && k !== 'wealth' && !canBuild(ct, k)) k = ct.build = null;
   if (!k && !c.ai && ct.q && ct.q.length) k = ct.build = nextQueued(ct);
+  // Automatik: auch aus „Reichtum“ zurück, sobald wieder ein Gebäude möglich ist
+  if (ct.auto && !c.ai && (!k || k === 'wealth')) k = ct.build = autoPick(ct) || 'wealth';
   const y = cityY(ct, e);
   if (!k) {
     if (c.ai) k = ct.build = suggest(ct);
@@ -580,6 +602,8 @@ export function produce(ct, c, e, m) {
     if (c.id === 0) log(0, `${ct.name}: ${UN[k].n} fertig`);
     if (c.ai) ct.build = suggest(ct);
     else if (ct.q && ct.q.length) ct.build = nextQueued(ct) || k;
+    // Automatik: nach einer Einheit geht es mit Gebäuden weiter
+    if (ct.auto && !c.ai && !(ct.q && ct.q.length) && ct.build === k) ct.build = autoPick(ct) || 'wealth';
   } else {
     ct.prodP -= cost;
     ct.blds[k] = 1;
@@ -608,7 +632,7 @@ export function produce(ct, c, e, m) {
     }
     if (c.ai) ct.build = suggest(ct);
     else {
-      ct.build = nextQueued(ct);
+      ct.build = nextQueued(ct) || (ct.auto ? autoPick(ct) || 'wealth' : null);
       if (!ct.build) log(0, `${ct.name}: Was soll als Nächstes gebaut werden?`);
     }
   }

@@ -300,13 +300,14 @@ export function renderSheet() {
     const cur = !k
       ? `<div class="cur need"><b>Was soll ${esc(ct.name)} bauen?</b><p class="hint" style="margin-top:4px">Tippe unten einen Auftrag an. Empfehlung: <b style="color:var(--ink)">${itemName(sg)}</b>${ct.prodP >= 1 ? ' · ' + fmt(ct.prodP) + ' Produktion angespart' : ''}</p></div>`
       : `<div class="cur"><div class="row"><div><small style="color:var(--mute)">Produziert</small><br><b>${itemName(k)}</b> ${k === 'wealth' ? '<small style="color:var(--mute)">· 50 % der Produktion als Gold</small>' : `<small style="color:var(--mute)">· ${fmt(ct.prodP)}/${cost} · ${bt} R</small>`}</div>${canBuy(ct) ? `<button class="btn" data-act="buy" ${c.gold < bc ? 'disabled' : ''}>Kaufen ${bc} G</button>` : ''}</div>${k !== 'wealth' ? `<div class="bar"><i style="width:${Math.min(100, (ct.prodP / cost) * 100)}%"></i></div>` : ''}${k !== 'wealth' && !canBuy(ct) ? `<p class="hint">${k === 'spaceship' ? 'Das Raumschiff' : 'Ein Weltwunder'} kann nicht mit Gold gekauft werden.</p>` : ''}${block ? `<p class="hint">${block}</p>` : ''}</div>`;
+    const autoBtn = `<div class="acts"><button class="btn${ct.auto ? ' pri' : ''}" data-act="cauto" aria-pressed="${!!ct.auto}">🏗️ Automatisch ausbauen: ${ct.auto ? 'an' : 'aus'}</button></div>${ct.auto ? '<p class="hint">Gebäude werden nach und nach gebaut. Einheiten und Weltwunder wählst du selbst, die Bauliste hat Vorrang.</p>' : ''}`;
     const nCities = citiesOf(0).length;
     h = `<div class="sh-h"><div><h2>${ct.cap ? '★ ' : ''}${esc(ct.name)}</h2><span>Größe ${ct.pop} · Wachstum in ${gt} · ${ct.hp} LP${ct.founder != null && ct.founder !== 0 ? ' · erobert' : ''}</span></div>${nCities > 1 ? `<button class="btn nextc" data-act="nextcity" aria-label="Nächste Stadt">Nächste Stadt ›</button>` : ''}${X_}</div>
 <div class="yl"><div><b>${s >= 0 ? '+' : ''}${s.toFixed(1)}</b>${ySvg('f')}</div><div><b>${(y.p * m.p).toFixed(1)}</b>${ySvg('p')}</div><div><b>${y.g.toFixed(1)}</b>${ySvg('g')}</div><div><b>${y.sci.toFixed(1)}</b>${ySvg('s')}</div><div><b>${y.cult.toFixed(1)}</b>${ySvg('k')}</div></div>
 ${m.k ? `<p class="warn">${m.t} im Reich (${hv}): Wachstum ×${m.g}, Produktion ×${m.p}.</p>` : ''}${launchOf(ct) ? `<p class="warn">🚀 Startvorbereitung: noch ${Math.ceil(launchOf(ct).left)} Runden. Halte die Stadt – Belagerung verzögert den Start, eine Eroberung beendet ihn.</p>` : ''}
 <div class="seg" role="group" aria-label="Fokus">${Object.keys(FOC)
       .map((f) => `<button data-act="focus:${f}" class="${ct.focus === f ? 'on' : ''}">${FOCN[f]}</button>`)
-      .join('')}</div>${cur}${
+      .join('')}</div>${cur}${autoBtn}${
       ct.q && ct.q.length
         ? `<div class="queue"><small>Danach in der Bauliste:</small>${ct.q
             .map(

@@ -310,6 +310,7 @@ export function peaceTerms(ai) {
 }
 export function cede(ct, ai) {
   ct.civ = ai.id;
+  ct.auto = 0;
   ct.cap = false;
   ct.build = suggest(ct);
   G.tiles.forEach((T) => {

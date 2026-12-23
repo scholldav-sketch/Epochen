@@ -520,6 +520,7 @@ export function conquer(u, ct) {
   log(nc.id, `Kriegsbeute in ${ct.name}: ${loot} Gold${booty}.`);
   promote(u);
   ct.civ = nc.id;
+  ct.auto = 0;
   ct.pop = Math.max(1, ct.pop - 1);
   ct.hp = 50;
   ct.prodP = 0;

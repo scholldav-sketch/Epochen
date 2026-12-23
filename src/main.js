@@ -39,7 +39,7 @@ import {
   meetCheck,
   peaceTerms,
 } from './rules/diplomacy.js';
-import { buyCost, canBuy, canFound, found, itemCost, itemName, roadTurns } from './rules/economy.js';
+import { buyCost, canBuy, canFound, found, itemCost, itemName, roadTurns, setAuto } from './rules/economy.js';
 import { adopt, resPath } from './rules/tech.js';
 import { routeModal, routeSet, routeStop, spyDo, spyLeave } from './ui/agents.js';
 import { VICS } from './rules/events.js';
@@ -1180,6 +1180,15 @@ document.addEventListener('click', (e) => {
       const ct = G.cities.find((x) => x.id === sheet.id);
       if (ct && ct.q) {
         ct.q.splice(+arg, 1);
+        render();
+      }
+      break;
+    }
+    case 'cauto': {
+      const ct = G.cities.find((x) => x.id === sheet.id);
+      if (ct) {
+        setAuto(ct, !ct.auto);
+        hooks.snd('click');
         render();
       }
       break;

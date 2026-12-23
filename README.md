@@ -300,6 +300,11 @@ Eine Epoche vor der Antike, intern **Epoche −1** (`eraName(e)` in `data.js` li
 - **Alte Spielstände:** `migrate` gibt allen Reichen die Urzeit-Technologien, wenn `G.uz` fehlt.
 - Einheitensymbole für Jäger und Einbaum sind vorläufig (Bogenschütze, Galeere) bis zu eigenen Vorlagen.
 
+## Flüsse und automatischer Ausbau (2.7.0)
+
+- **Flüsse** (`render/river.js`): Breite nach Zufluss, geschwungener Lauf, heller Kern, dunkles und grünes Ufer, Delta an der Mündung. Das Glitzern liegt auf der eigenen Ebene `#shimmer`, läuft nur auf sichtbaren Feldern und ist bei „Bewegung reduzieren“ aus.
+- **Automatischer Ausbau** (`ct.auto`, `autoPick`/`setAuto` in `rules/economy.js`): pro Stadt, anfangs aus. Baut nur Gebäude (keine Wunder, Einheiten, Raumschiff); Bauliste hat Vorrang; ohne Auswahl „Reichtum“. Endet bei Besitzerwechsel.
+
 ## Oberfläche 2.6.0
 
 - **Symbole** (`render/icons.js`): `YICON`/`ySvg(k)` für Nahrung (Ähre), Produktion (Hammer), Gold (Goldsack), Wissen (Gehirn), Kultur (Masken) in Stadtansicht, Städteliste und Händlerfenster; `RICON`/`riconPath(k)` für Ressourcen auf der Karte und in der Legende. Ressourcen-Abzeichen: Kreis in der Ressourcenfarbe, Luxusgüter mit goldenem, strategische mit weißem Rand, ausgebaut mit weißem Strich darunter.
