@@ -390,6 +390,8 @@ export function setSndVol(v) {
 // Je Zeitalter: a = friedlich, b = angespannt (wird im Krieg bevorzugt).
 const TRACKS = {
   title: 'title',
+  // Urzeit: kurze Elemente (Klopfen, Rufe, Summen), dazwischen kurze Pausen
+  [-1]: { a: [1, 2, 3, 4, 5, 6].map((n) => `urzeit-${n}`) },
   0: { a: ['antike-a'], b: ['antike-b'] },
   1: { a: ['mittelalter-a'], b: ['mittelalter-b'] },
   2: { a: ['renaissance-a'], b: ['renaissance-b'] },
@@ -440,11 +442,9 @@ function play(k, loop) {
       mus.addEventListener('ended', () => {
         if (mode !== 'game') return;
         clearTimeout(gapTimer);
-        // kurze Pause zwischen den Stücken
-        gapTimer = setTimeout(
-          () => mode === 'game' && play(pickGame(), false),
-          15000 + Math.random() * 25000,
-        );
+        // Pause zwischen den Stücken; in der Urzeit kürzer, weil die Elemente nur Sekunden dauern
+        const [min, span] = stateFn().era < 0 ? [3000, 7000] : [15000, 25000];
+        gapTimer = setTimeout(() => mode === 'game' && play(pickGame(), false), min + Math.random() * span);
       });
     }
     clearTimeout(gapTimer);
@@ -454,10 +454,14 @@ function play(k, loop) {
     }
     lastKey = k;
     mus.loop = loop;
-    mus.volume = 0;
+    // Urzeit-Elemente nicht einblenden, sonst verschwindet der erste Schlag
+    const clip = k.startsWith('urzeit-');
+    clearInterval(musTimer);
+    mus.volume = clip ? musVol : 0;
+    if (clip) mus.currentTime = 0;
     const p = mus.play();
     if (p && p.catch) p.catch(() => {});
-    fadeTo(musVol, 1500);
+    if (!clip) fadeTo(musVol, 1500);
   } catch (e) {}
 }
 function apply() {

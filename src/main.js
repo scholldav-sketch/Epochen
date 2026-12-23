@@ -1270,7 +1270,7 @@ const musState = () => {
   if (!G) return { era: 0, war: false };
   const c = P();
   return {
-    era: Math.max(0, ...Object.keys(c.techs).map((k) => (TD[k] ? TD[k].era : 0))),
+    era: c.techs.settle ? Math.max(0, ...Object.keys(c.techs).map((k) => (TD[k] ? TD[k].era : 0))) : -1,
     war: G.civs.some((x) => x.id !== 0 && x.alive && atWar(0, x.id)),
   };
 };
