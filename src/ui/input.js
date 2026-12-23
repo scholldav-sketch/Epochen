@@ -32,6 +32,7 @@ import {
   undo,
 } from './uistate.js';
 import { $ } from '../util.js';
+import { peopleModal } from './modals.js';
 
 export function newGame(n, d, sp, pk, op, mo) {
   if (!createGame(n, d, sp, pk, op, mo)) {
@@ -46,6 +47,8 @@ export function newGame(n, d, sp, pk, op, mo) {
   render();
   save();
   if (G.hot) passScreen();
+  // wer welches Volk spielt, zeigt das Herrscherbild zu Beginn (wichtig bei Zufallswahl)
+  else peopleModal(true);
 }
 export function endTurn() {
   if (G.over) return;

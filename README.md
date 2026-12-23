@@ -299,3 +299,11 @@ Eine Epoche vor der Antike, intern **Epoche −1** (`eraName(e)` in `data.js` li
 - **Start:** `mapOpt.era` = −1 (Standard im Startbildschirm; `createGame` ohne `era` startet weiter in der Antike). Jedes Volk bekommt `USTART[volk]`; seine Antike-Technologien (`start`) stehen in `c.ust` und kommen in `learn()` mit der Sesshaftigkeit.
 - **Alte Spielstände:** `migrate` gibt allen Reichen die Urzeit-Technologien, wenn `G.uz` fehlt.
 - Einheitensymbole für Jäger und Einbaum sind vorläufig (Bogenschütze, Galeere) bis zu eigenen Vorlagen.
+
+## Oberfläche 2.6.0
+
+- **Symbole** (`render/icons.js`): `YICON`/`ySvg(k)` für Nahrung (Ähre), Produktion (Hammer), Gold (Goldsack), Wissen (Gehirn), Kultur (Masken) in Stadtansicht, Städteliste und Händlerfenster; `RICON`/`riconPath(k)` für Ressourcen auf der Karte und in der Legende. Ressourcen-Abzeichen: Kreis in der Ressourcenfarbe, Luxusgüter mit goldenem, strategische mit weißem Rand, ausgebaut mit weißem Strich darunter.
+- **Kopfleiste** in zwei festen Zeilen (`.trow`): Runde, Zufriedenheit, Gold, Volk mit Herrscherbild (`data-act="people"`) – darunter Forschung und Kultur. Ab 900 px eine Zeile.
+- **Dein Volk** (`peopleModal` in `ui/modals.js`): Herrscherbild, Wahlspruch (`MOTTO` in `data.js`, für das Spiel geschrieben), Fähigkeit, Spezialeinheit, Eigenart. Erscheint zu Beginn jeder Partie (im Hotseat steht der Wahlspruch auf dem Übergabebildschirm).
+- **Regeln:** Arbeiter brauchen Landwirtschaft (`UN.worker.t`). Städte, die ein Reich mit Sesshaftigkeit gründet, haben Feuerstelle und Ahnenplatz schon (`found`). Auflösen einer Einheit fragt nach (`disband` → `disbandok`).
+- **Zufriedenheit:** Die geltende Stufe ist grün (0 und mehr), gelb (−1 bis −9) oder rot (−10 und weniger).

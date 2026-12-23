@@ -1,6 +1,6 @@
 // Hotseat-Oberfläche: Übergabebildschirm, Bericht seit dem letzten Zug, Diplomatie zwischen Menschen.
 import { snd } from '../audio.js';
-import { PEOPLES, RES } from '../data.js';
+import { MOTTO, PEOPLES, RES } from '../data.js';
 import { leadOf } from '../render/leader.js';
 import { leaderPic } from '../render/leaderPics.js';
 import { atWar, declareWar, dip, inCount, makePeace, spare, tradeCount } from '../rules/diplomacy.js';
@@ -31,7 +31,8 @@ export function passScreen() {
   $('#pass').style.setProperty('--pc', c.color);
   $('#passT').textContent = `${c.name} ist am Zug`;
   $('#passD').textContent =
-    `Runde ${G.turn} · ${who(c)}. Gib das Gerät weiter – erst wenn du bereit bist, wird die Karte aufgedeckt.`;
+    `Runde ${G.turn} · ${who(c)}. Gib das Gerät weiter – erst wenn du bereit bist, wird die Karte aufgedeckt.` +
+    (G.turn <= 1 && MOTTO[c.people] ? ` „${MOTTO[c.people]}“ – ${leadOf(c).n}` : '');
   $('#pass').hidden = false;
   $('#start').hidden = true;
 }

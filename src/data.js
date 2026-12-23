@@ -56,7 +56,7 @@ export const RES = {
 };
 export const UN = {
   settler: { n: 'Siedler', a: 'Si', s: 0, mv: 2, c: 40 },
-  worker: { n: 'Arbeiter', a: 'Ar', s: 0, mv: 2, c: 25, wk: 1 },
+  worker: { n: 'Arbeiter', a: 'Ar', s: 0, mv: 2, c: 25, wk: 1, t: 'agri' },
   scout: { n: 'Späher', a: 'Sp', s: 4, mv: 3, c: 15 },
   hunter: {
     n: 'Jäger',
@@ -509,6 +509,18 @@ export const IMP = {
   wine: { n: 'Weingut', g: 1, cult: 1, t: 'myst', d: '+1 Gold, +1 Kultur' },
   silk: { n: 'Seidenplantage', g: 2, t: 'pottery', d: '+2 Gold' },
   spice: { n: 'Plantage', f: 1, g: 1, t: 'pottery', d: '+1 Nahrung, +1 Gold' },
+};
+// Wahlsprüche der Herrscher (für das Spiel geschrieben, keine überlieferten Zitate)
+export const MOTTO = {
+  sumer: 'Wer das Bier ausschenkt, kennt die Sorgen der Stadt.',
+  egypt: 'Was wir in Stein bauen, überdauert die Zeit.',
+  akkad: 'Vom Oberen bis zum Unteren Meer – ein Reich, eine Stimme.',
+  indus: 'Gerade Straßen, reines Wasser, gerechtes Maß.',
+  minoan: 'Das Meer ist unsere Mauer.',
+  shang: 'Die Orakelknochen haben gesprochen. Ich reite voran.',
+  olmec: 'Aus Stein blicken die Gesichter unserer Ahnen auf uns.',
+  hittite: 'Ein Vertrag ist stärker als tausend Streitwagen.',
+  caral: 'Wo Flöten klingen, schweigen die Waffen.',
 };
 // Start-Technologie der Völker beim Urzeit-Start; ihre Antike-Technologien (start) folgen mit der Sesshaftigkeit
 export const USTART = {

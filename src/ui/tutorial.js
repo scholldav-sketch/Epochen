@@ -17,7 +17,10 @@ export const TUT = [
     'res',
     () => !!P().res || Object.keys(P().techs).length > 1,
     null,
-    'Wähle eine Forschung: oben auf „Forschung wählen“ tippen. Töpferei führt zu Kornspeicher, Seefahrt und Mystik (Tempel).',
+    () =>
+      P().techs.agri
+        ? 'Wähle eine Forschung: oben auf „Forschung wählen“ tippen. Töpferei führt zu Kornspeicher, Seefahrt und Mystik (Tempel).'
+        : 'Wähle eine Forschung: oben auf „Forschung wählen“ tippen. Dein Volk lebt noch in der Urzeit – Feuer, Steinwerkzeuge, Sprache und Jagd führen zur Sesshaftigkeit und damit zur Landwirtschaft.',
   ],
   [
     'build',
@@ -57,9 +60,9 @@ export const TUT = [
   ],
   [
     'worker',
-    () => unitsOf(0).some((u) => u.type === 'worker') || G.turn > 30,
-    () => G.turn >= 7,
-    'Baue einen Arbeiter: Er baut Ressourcen aus – ausgebaute Luxusgüter (Rauten) bringen doppelte Zufriedenheit.',
+    () => unitsOf(0).some((u) => u.type === 'worker') || G.turn > 60,
+    () => G.turn >= 7 && !!P().techs.agri,
+    'Baue einen Arbeiter (ab Landwirtschaft): Er baut Ressourcen aus – ausgebaute Luxusgüter (Abzeichen mit goldenem Rand) bringen doppelte Zufriedenheit.',
   ],
   [
     'stack',
@@ -119,5 +122,5 @@ export function renderTip() {
     return;
   }
   el.hidden = false;
-  el.innerHTML = `<b>Tipp</b><span>${st[3]}</span><div><button data-act="tipnext">Verstanden</button><button data-act="tipoff">Tipps aus</button></div>`;
+  el.innerHTML = `<b>Tipp</b><span>${typeof st[3] === 'function' ? st[3]() : st[3]}</span><div><button data-act="tipnext">Verstanden</button><button data-act="tipoff">Tipps aus</button></div>`;
 }

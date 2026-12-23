@@ -70,3 +70,28 @@ describe('Urzeit', () => {
     expect(ecost(f, f, { type: 'warrior' })).toBe(2);
   });
 });
+
+import { canBuild } from '../src/rules/economy.js';
+describe('Urzeit 2.6', () => {
+  it('Arbeiter erst mit Landwirtschaft', () => {
+    urz();
+    const ct = found(unitsOf(0).find((u) => u.type === 'settler'));
+    expect(canBuild(ct, 'worker')).toBe(false);
+    learn(P(), 'settle');
+    learn(P(), 'agri');
+    expect(canBuild(ct, 'worker')).toBe(true);
+  });
+  it('ab der Antike gegründete Städte haben Feuerstelle und Ahnenplatz', () => {
+    urz();
+    const c = P();
+    const s = unitsOf(0).find((u) => u.type === 'settler');
+    const ct0 = found(s);
+    expect(ct0.blds.hearth).toBeFalsy();
+    for (const t of ['fire', 'stone', 'speech', 'hunting', 'burial', 'settle']) learn(c, t);
+    const s2 = { ...s, i: G.tiles.findIndex((T, i) => T.t === 'grass' && !G.cities.some((x) => x.i === i)) };
+    G.units.push(s2);
+    const ct = found(s2);
+    expect(ct.blds.hearth).toBe(1);
+    expect(ct.blds.ancestors).toBe(1);
+  });
+});

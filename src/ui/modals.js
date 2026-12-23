@@ -1,4 +1,5 @@
 // Fenster: Technik, Politik, Legende, Menü, Spielende.
+import { RICON, ySvg } from '../render/icons.js';
 import { WPIC } from '../render/wonderPics.js';
 import { achCount, achHtml } from './achieve.js';
 import { MAPSIZE, MAPTYPE } from '../map.js';
@@ -8,6 +9,8 @@ import pixLic from '@fontsource/pixelify-sans/LICENSE?raw';
 import { VIC, VICS, capNeed, capitals, cultGoal, cultOf, vicOn, wondersOf } from '../rules/events.js';
 import { musicVol, snd, sndOn, sndVolume } from '../audio.js';
 import { UICON } from '../render/unitIcons.js';
+import { leaderPic } from '../render/leaderPics.js';
+import { leadOf } from '../render/leader.js';
 import {
   BU,
   DIFF,
@@ -17,6 +20,7 @@ import {
   ICONF,
   ID,
   IMP,
+  MOTTO,
   PEOPLES,
   PT,
   RES,
@@ -81,7 +85,7 @@ export function razeAsk(ct, fresh) {
   openModal(
     fresh ? 'Stadt erobert' : 'Stadt niederbrennen?',
     `<p class="sub" style="color:var(--ink);font-size:16px">${fresh ? `Du hast <b>${esc(ct.name)}</b> erobert.` : `<b>${esc(ct.name)}</b> wurde von ${esc(civ(ct.founder).name)} gegründet.`} Willst du sie behalten oder niederbrennen?</p>
-<div class="yl"><div><b>${ct.pop}</b>Einwohner</div><div><b>${y.f.toFixed(0)}</b>Nahrung</div><div><b>${y.p.toFixed(0)}</b>Produktion</div><div><b>${y.g.toFixed(0)}</b>Gold</div><div><b>${y.sci.toFixed(0)}</b>Wissen</div></div>
+<div class="yl"><div><b>${ct.pop}</b>Einwohner</div><div><b>${y.f.toFixed(0)}</b>${ySvg('f')}</div><div><b>${y.p.toFixed(0)}</b>${ySvg('p')}</div><div><b>${y.g.toFixed(0)}</b>${ySvg('g')}</div><div><b>${y.sci.toFixed(0)}</b>${ySvg('s')}</div></div>
 ${ws.length ? `<h3>Weltwunder in dieser Stadt</h3><div class="lgg">${ws.map((k) => `<div class="lgi"><svg viewBox="0 0 44 44" aria-hidden="true"><g transform="translate(0 9.5) scale(.3667)">${WIMG[k]}</g></svg><div><b>${BU[k].n}</b><small>${BU[k].d}</small></div></div>`).join('')}</div><p class="warn">Brennst du die Stadt nieder, ${ws.length > 1 ? 'sind diese Weltwunder' : 'ist dieses Weltwunder'} für immer verloren – niemand kann ${ws.length > 1 ? 'sie' : 'es'} neu bauen.</p>` : ''}
 <h4>Gebäude</h4>${nb.length ? `<div class="tags">${nb.map((k) => `<span>${BU[k].n}</span>`).join('')}</div>` : '<p class="hint">Keine Gebäude.</p>'}
 ${res.length ? `<h4>Ressourcen im Gebiet</h4><div class="tags">${res.map((n) => `<span>${n}</span>`).join('')}</div>` : ''}
@@ -99,15 +103,11 @@ export function legendModal() {
       `<polygon points="22,3 38.5,12.5 38.5,31.5 22,41 5.5,31.5 5.5,12.5" fill="${c}"/>${ex}`,
     rs = (k, imp) => {
       const r = RES[k],
-        sh = r.lux
-          ? `<polygon points="22,13 31,22 22,31 13,22" fill="${r.c}" stroke="rgba(0,0,0,.6)" stroke-width="1.5"/>`
-          : r.strat
-            ? `<rect x="15" y="15" width="14" height="14" fill="${r.c}" stroke="rgba(0,0,0,.6)" stroke-width="1.5"/>`
-            : `<circle cx="22" cy="22" r="8" fill="${r.c}" stroke="rgba(0,0,0,.6)" stroke-width="1.5"/>`;
+        sh = `<circle cx="22" cy="22" r="11" fill="${r.c}" stroke="${r.lux ? '#ffe08a' : r.strat ? '#fff' : 'rgba(0,0,0,.6)'}" stroke-width="${r.lux || r.strat ? 2.2 : 1.5}"/>`;
       return (
         sh +
-        (imp ? `<rect x="13" y="34" width="18" height="3" fill="#fff"/>` : '') +
-        `<text x="22" y="25.5" text-anchor="middle" font-size="10" font-weight="700" fill="${r.strat && k !== 'horses' ? '#fff' : '#111'}" font-family="Rubik,sans-serif">${r.l}</text>`
+        (imp ? `<rect x="13" y="36" width="18" height="3" fill="#fff"/>` : '') +
+        `<path d="${RICON[k]}" transform="translate(14.5 14.5) scale(.625)" fill="${r.strat && k !== 'horses' ? '#fff' : '#111'}"/>`
       );
     };
   const un = (k) =>
@@ -315,7 +315,7 @@ export function techModal() {
               : st === 'av'
                 ? `${cost} · ${turns} R`
                 : `benötigt ${preTxt(c, id)} · ${resPath(c, id).length} Schritte`;
-      h += `<button class="card ${st}" data-act="res:${id}" ${st === 'done' ? 'disabled' : ''}><b>${T[1]}</b><small>${unlocks(id, c) || 'Grundlage'}</small><span class="meta">${meta}</span>${st === 'cur' ? `<div class="bar"><i style="width:${Math.min(100, (c.resP / cost) * 100)}%"></i></div>` : ''}</button>`;
+      h += `<button class="card ${st}" data-act="res:${id}" ${st === 'done' ? 'disabled' : ''}><b>${T[1]}</b><small>${unlocks(id, c) || 'Voraussetzung für weitere Technologien'}</small><span class="meta">${meta}</span>${st === 'cur' ? `<div class="bar"><i style="width:${Math.min(100, (c.resP / cost) * 100)}%"></i></div>` : ''}</button>`;
     }
     h += '</div>';
   }
@@ -367,9 +367,9 @@ export function hapModal() {
   openModal(
     'Zufriedenheit',
     `<p class="sub">Die Zufriedenheit gilt für das ganze Reich. Aktuell: <b style="color:var(--ink)">${hp.v > 0 ? '+' : ''}${hp.v} – ${m.t}</b>${ch ? ` · Rebellengefahr ${ch} % pro Runde` : ''}</p>
-<div class="tier"><div class="${m.k === 0 ? 'on' : ''}"><b>0 und mehr</b>Normales Wachstum und volle Produktion.</div><div class="${m.k === 1 ? 'on' : ''}"><b>−1 bis −9</b>Wachstum ×0,5, Produktion ×0,85.</div><div class="${m.k === 2 ? 'on' : ''}"><b>−10 und weniger</b>Kein Wachstum, Produktion ×0,67, keine Siedler, Rebellen.</div></div>
+<div class="tier"><div class="${m.k === 0 ? 'on good' : ''}"><b>0 und mehr</b>Normales Wachstum und volle Produktion.</div><div class="${m.k === 1 ? 'on warn' : ''}"><b>−1 bis −9</b>Wachstum ×0,5, Produktion ×0,85.</div><div class="${m.k === 2 ? 'on bad' : ''}"><b>−10 und weniger</b>Kein Wachstum, Produktion ×0,67, keine Siedler, Rebellen.</div></div>
 <table class="hp">${hp.items.map(([n, v]) => `<tr><td>${n}</td><td style="color:${v > 0 ? 'var(--good)' : 'var(--bad)'}">${v > 0 ? '+' : ''}${v}</td></tr>`).join('')}<tr><td><b>Summe</b></td><td>${hp.v}</td></tr></table>
-<p class="sub">Mehr Zufriedenheit: Tempel (Mystik), Kolosseum (Bauwesen), Stadion, Luxusgüter im eigenen Gebiet (Raute auf der Karte, jede Sorte +2, mit Ausbau durch einen Arbeiter +4) und Politiken wie Legalismus, Meritokratie oder Frömmigkeit.</p>`,
+<p class="sub">Mehr Zufriedenheit: Tempel (Mystik), Kolosseum (Bauwesen), Stadion, Luxusgüter im eigenen Gebiet (Abzeichen mit goldenem Rand auf der Karte, jede Sorte +2, mit Ausbau durch einen Arbeiter +4) und Politiken wie Legalismus, Meritokratie oder Frömmigkeit.</p>`,
   );
 }
 export function logModal() {
@@ -753,5 +753,26 @@ export function finModal() {
 <div class="yl" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><b>+${fmt(t.gross)}</b>Einnahmen</div><div><b>−${u.blds}</b>Gebäude</div><div><b>−${u.units}</b>Einheiten</div></div>
 <p class="hint">Größere Gebäude kosten 1–2 Gold Unterhalt pro Runde, Weltwunder nichts. ${u.free} Einheiten sind frei (Städte + 3), jede weitere kostet 1 Gold.${deals ? ' Verträge: ' + (deals > 0 ? '+' : '') + fmt(deals) + '.' : ''} Händler bringen Gold bei jeder Ankunft dazu. Überschüssiges Gold kannst du in der Stadt für den Kauf von Bauaufträgen nutzen. Wird die Kasse leer, lösen sich Einheiten auf.</p>
 <div class="acts"><button class="btn" data-act="mclose">Schließen</button></div>`,
+  );
+}
+
+// Dein Volk: Herrscherbild, Wahlspruch, Fähigkeit – zu Beginn jeder Partie und über die Kopfleiste
+export function peopleModal(intro) {
+  const c = P(),
+    pe = PEOPLES[c.people],
+    L = leadOf(c),
+    pic = leaderPic(c.people, intro ? 1 : 0);
+  setModalKind('people');
+  if (!pe) return openModal(c.name, `<p class="sub">${L.n}</p>`);
+  const uq = pe.uq ? UN[pe.uq] || BU[pe.uq] : null;
+  openModal(
+    intro ? `Du führst ${pe.adj === 'Ägypter' ? 'die Ägypter' : 'die ' + pe.adj}` : pe.adj,
+    `${pic ? `<img class="audimg" src="${pic}" alt="${L.n}">` : ''}
+<div class="motto" style="--pc:${c.color}"><p>„${MOTTO[c.people] || ''}“</p><small>– ${L.n}, Herrscher${/Königin|Fu Hao|Kubaba/.test(L.n) ? 'in' : ''} von ${pe.n}</small></div>
+<p class="sub">${pe.era}</p>
+<div class="lgi"><div><b>${pe.ab}</b><small>${pe.abd}</small></div></div>
+${uq ? `<div class="lgi"><div><b>★ ${uq.n}</b><small>${uq.d || 'Nur für dieses Volk'}</small></div></div>` : ''}
+<div class="lgi"><div><b>Eigenart</b><small>${pe.pers}</small></div></div>
+<div class="acts"><button class="btn pri" data-act="mclose" style="flex:1">${intro ? 'Auf geht’s' : 'Schließen'}</button></div>`,
   );
 }

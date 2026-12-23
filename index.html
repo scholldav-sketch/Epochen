@@ -95,7 +95,7 @@
       }
       #top {
         display: flex;
-        flex-wrap: wrap;
+        flex-direction: column;
         gap: 6px;
         /* dunkler Streifen unter der Statusleiste: iOS zeichnet dort weich, die Anzeigen beginnen darunter */
         /* eine Farbe bis unter die Statusleiste: iOS zeichnet dort weich, eine Kante wäre verschwommen */
@@ -127,8 +127,58 @@
         border-radius: 2px;
         flex: none;
       }
+      /* zwei feste Zeilen: Runde, Zufriedenheit, Gold, Volk – darunter Forschung und Kultur */
+      .trow {
+        display: flex;
+        gap: 6px;
+        min-width: 0;
+      }
+      @media (min-width: 900px) {
+        #top {
+          flex-direction: row;
+        }
+        .trow {
+          flex: 1 1 auto;
+        }
+        #top .chip.ruler {
+          flex: 0 1 auto;
+        }
+      }
+      .chip.ruler {
+        flex: 1 1 0;
+        min-width: 0;
+        justify-content: flex-end;
+        text-align: right;
+      }
+      .chip.ruler img {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        object-fit: cover;
+        object-position: 50% 20%;
+        flex: none;
+        order: 2;
+      }
+      .chip.ruler > span {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        line-height: 1.1;
+      }
+      .chip.ruler b,
+      .chip.ruler small {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .chip.ruler b {
+        font-size: 13px;
+      }
+      .chip.ruler small {
+        font-size: 11px;
+      }
       .chip.grow {
         flex: 1 1 140px;
+        min-width: 0;
         justify-content: space-between;
       }
       .chip small {
@@ -393,6 +443,12 @@
           color: #1b0b06;
           font-weight: 700;
         }
+        .btn.bad {
+          background: var(--bad);
+          border-color: var(--bad);
+          color: #fff;
+          font-weight: 700;
+        }
         .btn:disabled {
           opacity: 0.45;
           cursor: default;
@@ -424,6 +480,10 @@
           text-align: center;
           font-size: 11px;
           color: var(--mute);
+        }
+        .yl .yico {
+          display: block;
+          margin: 3px auto 0;
         }
         .yl b {
           display: block;
@@ -911,6 +971,35 @@
       .tier div.on {
         border-color: var(--acc);
         color: var(--ink);
+      }
+      /* die gerade geltende Stufe: grün zufrieden, gelb unzufrieden, rot Aufruhr */
+      .tier div.on.good {
+        border: 2px solid var(--good);
+        background: color-mix(in srgb, var(--good) 16%, var(--pan2));
+      }
+      .tier div.on.warn {
+        border: 2px solid #f2c744;
+        background: color-mix(in srgb, #f2c744 16%, var(--pan2));
+      }
+      .tier div.on.bad {
+        border: 2px solid var(--bad);
+        background: color-mix(in srgb, var(--bad) 16%, var(--pan2));
+      }
+      .motto {
+        margin: 10px 0 6px;
+        padding: 10px 12px;
+        border-left: 3px solid var(--pc, var(--acc));
+        background: var(--pan2);
+        border-radius: 0 10px 10px 0;
+      }
+      .motto p {
+        margin: 0;
+        font-size: 16px;
+        font-style: italic;
+        color: var(--ink);
+      }
+      .motto small {
+        color: var(--mute);
       }
       .tier b {
         display: block;

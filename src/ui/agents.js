@@ -1,4 +1,5 @@
 // Oberfläche für Händler und Spione: Knöpfe im Einheitenfenster, Wahl des Handelswegs, Spionage.
+import { ySvg } from '../render/icons.js';
 import { BU, UN } from '../data.js';
 import {
   actChance,
@@ -141,7 +142,7 @@ function lookModal(u) {
   openModal(
     `${esc(ct.name)} ausgekundschaftet`,
     `<p class="sub">${o.name} · ${ct.pop} Einwohner · Schatzkammer des Reiches: ${Math.floor(o.gold)} Gold</p>
-<div class="yl" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><b>${Math.round(y.f)}</b>Nahrung</div><div><b>${Math.round(y.p)}</b>Produktion</div><div><b>${Math.round(y.g)}</b>Gold</div></div>
+<div class="yl" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><b>${Math.round(y.f)}</b>${ySvg('f')}</div><div><b>${Math.round(y.p)}</b>${ySvg('p')}</div><div><b>${Math.round(y.g)}</b>${ySvg('g')}</div></div>
 <p><b>Baut gerade:</b> ${esc(itemName(ct.build))}${ct.build ? ` (${Math.floor(ct.prodP)} angespart)` : ''}</p>
 <p><b>Gebäude:</b> ${bl.length ? esc(bl.join(', ')) : 'keine'}</p>
 <p><b>Truppen in der Stadt:</b> ${us.length ? esc(us.map((x) => UN[x.type].n).join(', ')) : 'keine'}</p>

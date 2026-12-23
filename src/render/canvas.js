@@ -1,4 +1,5 @@
 // Zeichnen der Karte.
+import { riconPath } from './icons.js';
 import { BU, ICON, RES, TER, UN } from '../data.js';
 import { OX, OY, R, SQ, dirN, hxy, nbrs } from '../hex.js';
 import { animLoop, animRun, anims, drawAnims } from './effects.js';
@@ -465,32 +466,27 @@ export function draw() {
       const rs = RES[T.r],
         x = px + R * 0.42,
         y = py + R * 0.4;
+      // Abzeichen in der Farbe der Ressource mit Symbol; Luxusgüter mit goldenem, strategische mit weißem Rand
       cx.fillStyle = rs.c;
-      cx.strokeStyle = 'rgba(0,0,0,.6)';
-      cx.lineWidth = 1.5;
       cx.beginPath();
-      if (rs.lux) {
-        cx.moveTo(x, y - 7);
-        cx.lineTo(x + 7, y);
-        cx.lineTo(x, y + 7);
-        cx.lineTo(x - 7, y);
-      } else if (rs.strat) {
-        cx.rect(x - 6, y - 6, 12, 12);
-      } else cx.arc(x, y, 6, 0, 7);
+      cx.arc(x, y, 8, 0, 7);
       cx.fill();
+      cx.strokeStyle = rs.lux ? '#ffe08a' : rs.strat ? '#ffffff' : 'rgba(0,0,0,.6)';
+      cx.lineWidth = rs.lux || rs.strat ? 2 : 1.5;
       cx.stroke();
       if (T.imp) {
-        cx.strokeStyle = '#fff';
-        cx.lineWidth = 2;
-        cx.stroke();
         cx.fillStyle = '#fff';
-        cx.fillRect(x - 7, y + 9, 14, 2.5);
+        cx.fillRect(x - 7, y + 10, 14, 2.5);
       }
-      cx.fillStyle = rs.strat && T.r !== 'horses' ? '#fff' : '#111';
-      cx.font = '700 8px Rubik,sans-serif';
-      cx.textAlign = 'center';
-      cx.textBaseline = 'middle';
-      cx.fillText(rs.l, x, y + 0.5);
+      const ic = riconPath(T.r);
+      if (ic) {
+        cx.save();
+        cx.translate(x - 6, y - 6);
+        cx.scale(0.5, 0.5);
+        cx.fillStyle = rs.strat && T.r !== 'horses' ? '#fff' : '#111';
+        cx.fill(ic);
+        cx.restore();
+      }
     }
     if (T.ruin) drawRuin(px - R * 0.12, py + R * 0.45);
   });

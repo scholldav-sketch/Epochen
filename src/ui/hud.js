@@ -1,7 +1,7 @@
 // Statusleiste, Bottom-Sheets, Rendern.
 import { WPIC } from '../render/wonderPics.js';
 import { validSite } from '../ai.js';
-import { BU, ERAS, eraName, FOC, FOCN, ICON, ICONF, IMP, RES, TD, TE, TER, UN } from '../data.js';
+import { BU, ERAS, eraName, FOC, PEOPLES, FOCN, ICON, ICONF, IMP, RES, TD, TE, TER, UN } from '../data.js';
 import { dist, ringR } from '../hex.js';
 import { siteScore } from '../map.js';
 import { draw, focusOn } from '../render/canvas.js';
@@ -47,6 +47,9 @@ import { G, P, citiesOf, cityAt, civ, notes, setNotes, unitAt, unitsOf, unitsAt,
 import { agentSheet } from './agents.js';
 import { renderTip } from './tutorial.js';
 import { hl, sel, setHl, setSel, setSheet, sheet, undo } from './uistate.js';
+import { ySvg } from '../render/icons.js';
+import { leaderPic } from '../render/leaderPics.js';
+import { leadOf } from '../render/leader.js';
 import { $, esc, fmt, mpf } from '../util.js';
 import { UICON } from '../render/unitIcons.js';
 
@@ -71,8 +74,10 @@ export function topbar() {
   const rc = c.res ? techCost(c.res, c) : 0;
   const rt = c.res ? Math.max(1, Math.ceil((rc - c.resP) / Math.max(0.1, t.s))) : 0;
   const pc = polCost(c);
+  const pic = leaderPic(c.people, 0),
+    pe = PEOPLES[c.people];
   $('#top').innerHTML =
-    `<button class="chip" data-act="rank" aria-label="Übersicht der Reiche"><b>${G.turn}</b><small>${eraName(era)}</small><span aria-hidden="true">📊</span></button>
+    `<div class="trow"><button class="chip" data-act="rank" aria-label="Übersicht der Reiche"><b>${G.turn}</b><small>${eraName(era)}</small><span aria-hidden="true">📊</span></button>
 <button class="chip" data-act="hap" aria-label="Zufriedenheit">${face(h)}<b>${h > 0 ? '+' : ''}${h}</b></button>
 <button class="chip" data-act="fin" aria-label="Finanzen"><span class="d" style="background:#ffcf3a"></span><b>${fmt(c.gold)}</b><small style="${t.g < 0 ? 'color:var(--bad)' : ''}">${t.g >= 0 ? '+' : ''}${fmt(t.g)}</small></button>${(
       G.launches || []
@@ -83,8 +88,9 @@ export function topbar() {
           `<button class="chip launch${l.cid === 0 ? ' own' : ''}" data-act="victory" aria-label="Raumschiffstart"><span aria-hidden="true">🚀</span><b>${Math.ceil(l.left)}</b><small>${l.cid === 0 ? 'R' : civ(l.cid).name.slice(0, 8)}</small></button>`,
       )
       .join('')}
-<button class="chip grow" data-act="tech"><span><span class="d" style="background:#6fc3ff;display:inline-block;margin-right:6px"></span>${c.res ? TD[c.res].n + (c.q && c.q.length ? ' → ' + TD[c.q[c.q.length - 1]].n : '') : '<span style="color:var(--acc)">Forschung wählen</span>'}</span><small>${c.res ? rt + ' R' : '+' + fmt(t.s)}</small></button>
-<button class="chip grow" data-act="pol"><span><span class="d" style="background:#e07ae0;display:inline-block;margin-right:6px"></span>Kultur ${fmt(c.cult)}/${pc}</span><small>+${fmt(t.k)}</small></button>`;
+<button class="chip ruler" data-act="people" aria-label="Dein Volk: ${pe ? pe.adj : c.name}, ${leadOf(c).n}">${pic ? `<img src="${pic}" alt="">` : `<span class="d" style="background:${c.color}"></span>`}<span><b>${pe ? pe.adj : c.name}</b><small>${leadOf(c).n}</small></span></button></div>
+<div class="trow"><button class="chip grow" data-act="tech"><span><span class="d" style="background:#6fc3ff;display:inline-block;margin-right:6px"></span>${c.res ? TD[c.res].n + (c.q && c.q.length ? ' → ' + TD[c.q[c.q.length - 1]].n : '') : '<span style="color:var(--acc)">Forschung wählen</span>'}</span><small>${c.res ? rt + ' R' : '+' + fmt(t.s)}</small></button>
+<button class="chip grow" data-act="pol"><span><span class="d" style="background:#e07ae0;display:inline-block;margin-right:6px"></span>Kultur ${fmt(c.cult)}/${pc}</span><small>+${fmt(t.k)}</small></button></div>`;
   {
     const w = G.civs.some((o) => o.ai && o.alive && atWar(0, o.id)),
       dd = $('#dipBtn .dot');
@@ -296,7 +302,7 @@ export function renderSheet() {
       : `<div class="cur"><div class="row"><div><small style="color:var(--mute)">Produziert</small><br><b>${itemName(k)}</b> ${k === 'wealth' ? '<small style="color:var(--mute)">· 50 % der Produktion als Gold</small>' : `<small style="color:var(--mute)">· ${fmt(ct.prodP)}/${cost} · ${bt} R</small>`}</div>${canBuy(ct) ? `<button class="btn" data-act="buy" ${c.gold < bc ? 'disabled' : ''}>Kaufen ${bc} G</button>` : ''}</div>${k !== 'wealth' ? `<div class="bar"><i style="width:${Math.min(100, (ct.prodP / cost) * 100)}%"></i></div>` : ''}${k !== 'wealth' && !canBuy(ct) ? `<p class="hint">${k === 'spaceship' ? 'Das Raumschiff' : 'Ein Weltwunder'} kann nicht mit Gold gekauft werden.</p>` : ''}${block ? `<p class="hint">${block}</p>` : ''}</div>`;
     const nCities = citiesOf(0).length;
     h = `<div class="sh-h"><div><h2>${ct.cap ? '★ ' : ''}${esc(ct.name)}</h2><span>Größe ${ct.pop} · Wachstum in ${gt} · ${ct.hp} LP${ct.founder != null && ct.founder !== 0 ? ' · erobert' : ''}</span></div>${nCities > 1 ? `<button class="btn nextc" data-act="nextcity" aria-label="Nächste Stadt">Nächste Stadt ›</button>` : ''}${X_}</div>
-<div class="yl"><div><b>${s >= 0 ? '+' : ''}${s.toFixed(1)}</b>Nahrung</div><div><b>${(y.p * m.p).toFixed(1)}</b>Produktion</div><div><b>${y.g.toFixed(1)}</b>Gold</div><div><b>${y.sci.toFixed(1)}</b>Wissen</div><div><b>${y.cult.toFixed(1)}</b>Kultur</div></div>
+<div class="yl"><div><b>${s >= 0 ? '+' : ''}${s.toFixed(1)}</b>${ySvg('f')}</div><div><b>${(y.p * m.p).toFixed(1)}</b>${ySvg('p')}</div><div><b>${y.g.toFixed(1)}</b>${ySvg('g')}</div><div><b>${y.sci.toFixed(1)}</b>${ySvg('s')}</div><div><b>${y.cult.toFixed(1)}</b>${ySvg('k')}</div></div>
 ${m.k ? `<p class="warn">${m.t} im Reich (${hv}): Wachstum ×${m.g}, Produktion ×${m.p}.</p>` : ''}${launchOf(ct) ? `<p class="warn">🚀 Startvorbereitung: noch ${Math.ceil(launchOf(ct).left)} Runden. Halte die Stadt – Belagerung verzögert den Start, eine Eroberung beendet ihn.</p>` : ''}
 <div class="seg" role="group" aria-label="Fokus">${Object.keys(FOC)
       .map((f) => `<button data-act="focus:${f}" class="${ct.focus === f ? 'on' : ''}">${FOCN[f]}</button>`)

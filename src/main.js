@@ -91,6 +91,7 @@ import {
   exportSave,
   hapModal,
   legendModal,
+  peopleModal,
   victoryModal,
   finModal,
   aboutModal,
@@ -1000,11 +1001,25 @@ document.addEventListener('click', (e) => {
       }
       break;
     case 'disband':
+      // erst nachfragen: eine aufgelöste Einheit ist verloren
       if (sel) {
+        setModalKind('disband');
+        openModal(
+          'Einheit auflösen?',
+          `<p class="sub">${UN[sel.type].n}${sel.vet ? ' (' + (sel.vet > 1 ? 'Elite' : 'Veteran') + ')' : ''} wird aufgelöst und ist dann verloren. Das lässt sich nicht rückgängig machen.</p><div class="acts"><button class="btn bad" data-act="disbandok" style="flex:1">Auflösen</button><button class="btn" data-act="mclose" style="flex:1">Behalten</button></div>`,
+        );
+      }
+      break;
+    case 'disbandok':
+      closeModal();
+      if (sel && G.units.includes(sel)) {
         setUndo(undo.filter((x) => x.u !== sel));
         removeUnit(sel);
         render();
       }
+      break;
+    case 'people':
+      peopleModal(false);
       break;
     case 'undo': {
       const s0 = undo.pop();
@@ -1254,6 +1269,8 @@ setMusicState(musState);
 window.__E.musState = musState;
 window.__E.toast = toast;
 window.__E.select = select;
+window.__E.view = view;
+window.__E.center = center;
 const unlock = () => musicUnlock();
 document.addEventListener('pointerdown', unlock, { capture: true });
 document.addEventListener('keydown', unlock, { capture: true });

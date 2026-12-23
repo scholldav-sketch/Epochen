@@ -641,6 +641,8 @@ export function found(u) {
     founder: c.id,
   };
   ct.ocap = ct.cap;
+  // ab der Antike gegründete Städte haben die Urzeit-Gebäude schon
+  if (c.techs.settle) for (const k of ['hearth', 'ancestors']) if (BU[k] && c.techs[BU[k].t]) ct.blds[k] = 1;
   G.cities.push(ct);
   checkPromises(ct);
   for (const j of ringR(u.i, 2)) {
