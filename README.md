@@ -85,7 +85,7 @@ Veränderliche Modul-Variablen (z. B. `G`, `sel`) werden außerhalb ihres Moduls
 - **Neue Technologie:** Zeile in `TE` (`[id, Name, Epoche, Voraussetzungen]`); `'a|b'` bedeutet „a oder b“.
 - **Balancing:** fast alle Zahlen stehen in `data.js` (`UN`, `BU`, `DIFF`, `SPEED`) oder als Formeln in `rules/economy.js` (`foodNeed`, `techCost`, `polCost`).
 
-Nach jeder Änderung: `npm test`.
+Nach jeder Änderung: `npm test`. Dazu gehört seit 2.5.1 eine ESLint-Prüfung (`tests/lint.test.js`, Regel `no-undef`), die vergessene Importe findet.
 
 ## Als App für iOS und Android
 

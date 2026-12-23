@@ -1,6 +1,6 @@
 {
   "name": "app",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "description": "",
   "main": "index.js",
   "scripts": {
@@ -21,7 +21,9 @@
     "@capacitor/ios": "^9.2.0",
     "acorn": "^8.19.0",
     "acorn-walk": "^8.3.5",
+    "eslint": "^9.39.5",
     "eslint-scope": "^9.1.2",
+    "globals": "^17.15.1",
     "magic-string": "^1.4.5",
     "prettier": "^3.10.2",
     "vite": "^8.4.2",
