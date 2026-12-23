@@ -54,6 +54,7 @@ export function swapCiv(a, b) {
     G.vw = v;
   }
   if (G.over && G.over.cid != null) G.over.cid = m(G.over.cid);
+  for (const l of G.launches || []) l.cid = m(l.cid);
 }
 
 // lebende Menschen in Sitzreihenfolge

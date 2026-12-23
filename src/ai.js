@@ -212,9 +212,10 @@ export function aiSettler(c, u) {
 export function aiTarget(c) {
   const cap = citiesOf(c.id).find((x) => x.cap) || citiesOf(c.id)[0];
   if (!cap) return null;
-  const t = G.cities
-    .filter((ct) => atWar(c.id, ct.civ))
-    .sort((a, b) => dist(a.i, cap.i) - dist(b.i, cap.i))[0];
+  // eine feindliche Startrampe hat Vorrang vor allem anderen
+  const lt = G.cities.find((ct) => atWar(c.id, ct.civ) && (G.launches || []).some((l) => l.ct === ct.id));
+  const t =
+    lt || G.cities.filter((ct) => atWar(c.id, ct.civ)).sort((a, b) => dist(a.i, cap.i) - dist(b.i, cap.i))[0];
   if (!t) return null;
   if (c.tgtId !== t.id) {
     c.tgtId = t.id;
@@ -341,11 +342,22 @@ function aiSpy(c, u) {
       ok = (k) => acts.find((a) => a.k === k && a.ok);
     const ct = G.cities.find((x) => x.id === u.in),
       o = civ(ct.civ);
-    if (ok('tech')) spyAct(u, 'tech');
+    if ((G.launches || []).some((l) => l.ct === ct.id) && ok('sab')) spyAct(u, 'sab');
+    else if (ok('tech')) spyAct(u, 'tech');
     else if (u.t >= 3 && o.gold > 80 && rnd() < 0.35) spyAct(u, 'gold');
     else if (u.t >= 9) spyAct(u, ok('gold') && o.gold > 30 ? 'gold' : 'sab');
     return;
   }
+  // eigene Startrampe bewachen, fremde unterwandern
+  const own = (G.launches || []).find((l) => l.cid === c.id),
+    rival = (G.launches || []).find((l) => l.cid !== c.id && met(c.id, l.cid));
+  if (own && !rival) {
+    const oc = G.cities.find((x) => x.id === own.ct);
+    if (oc && u.i === oc.i) u.guard = true;
+    else if (oc) moveUnit(u, oc.i, false);
+    return;
+  }
+  if (rival && u.tgt !== rival.ct) u.tgt = rival.ct;
   const tg = G.cities.find((x) => x.id === u.tgt);
   if (!tg || tg.civ === c.id || civ(tg.civ).rebel) {
     const cs = G.cities
@@ -488,8 +500,22 @@ function armsWatch(c) {
     if (!h.ai && !h.rebel && h.alive && met(c.id, h.id) && !atWar(c.id, h.id) && attitude(c, h).v <= -2)
       log(h.id, `Achtung: ${c.name} rüstet stark auf – und ist euch nicht wohlgesinnt.`);
 }
+// Raumschiffstart eines Rivalen: Krieg erklären, wenn es Aussicht gibt, ihn zu verhindern
+function launchWatch(c) {
+  for (const l of G.launches || []) {
+    if (l.cid === c.id || !met(c.id, l.cid) || atWar(c.id, l.cid)) continue;
+    const ct = G.cities.find((x) => x.id === l.ct);
+    if (!ct) continue;
+    const near = citiesOf(c.id).some((x) => dist(x.i, ct.i) <= 14),
+      r = power(c) / Math.max(1, power(civ(l.cid)));
+    const d = dip(c.id, l.cid);
+    if (near && r >= 0.7 && G.turn >= d.until && rnd() < 0.3)
+      declareWar(c.id, l.cid, 'Euer Raumschiff darf nicht starten');
+  }
+}
 export function aiTurn(c) {
   aiDiplo(c);
+  launchWatch(c);
   armsWatch(c);
   aiInitiative(c);
   if (!c.res) {

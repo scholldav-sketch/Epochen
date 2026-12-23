@@ -3,6 +3,7 @@ import { BU, TD, TER, UN } from '../data.js';
 import { dist } from '../hex.js';
 import { atWar, met } from './diplomacy.js';
 import { addAtt, addHap, eraOf } from './events.js';
+import { launchOf, sabotageLaunch } from './economy.js';
 import { canRes, learn } from './tech.js';
 import { hostileAt, isRoad, landDist, removeUnit } from './units.js';
 import { G, SM, citiesOf, cityAt, civ, log, notes, rnd } from '../state.js';
@@ -242,7 +243,14 @@ export function spyActs(u) {
   return [
     ['look', 'Auskundschaften', 0, 'Gebäude, Truppen und Bauvorhaben ansehen – ohne Risiko'],
     ['gold', 'Gold stehlen', 2, `etwa ${spyGold(u, ct)} Gold – je länger dein Spion bleibt, desto mehr`],
-    ['sab', 'Sabotage', 3, 'Das Bauvorhaben der Stadt verliert seinen ganzen Fortschritt'],
+    [
+      'sab',
+      'Sabotage',
+      3,
+      launchOf(ct)
+        ? `Startrampe sabotieren: der Raumschiffstart verzögert sich um ${Math.max(1, Math.round(3 * SM()))} Runden`
+        : 'Das Bauvorhaben der Stadt verliert seinen ganzen Fortschritt',
+    ],
     [
       'riot',
       'Unruhe stiften',
@@ -316,8 +324,16 @@ export function spyAct(u, k) {
     log(ct.civ, `Aus der Schatzkammer von ${ct.name} wurden ${g} Gold gestohlen!${by}`);
   } else if (k === 'sab') {
     ct.prodP = 0;
-    r = `Sabotage in ${ct.name}: Das Bauvorhaben fängt von vorn an.`;
-    log(ct.civ, `Sabotage in ${ct.name}: Das Bauvorhaben ist zerstört!${by}`);
+    const lr = sabotageLaunch(ct);
+    r = lr
+      ? `Sabotage an der Startrampe in ${ct.name}: Der Raumschiffstart verzögert sich um ${lr} Runden!`
+      : `Sabotage in ${ct.name}: Das Bauvorhaben fängt von vorn an.`;
+    log(
+      ct.civ,
+      lr
+        ? `Sabotage an der Startrampe in ${ct.name}! Der Start verzögert sich um ${lr} Runden.${by}`
+        : `Sabotage in ${ct.name}: Das Bauvorhaben ist zerstört!${by}`,
+    );
   } else if (k === 'riot') {
     addHap(o, `Unruhe in ${ct.name}`, -3, 8);
     r = `In ${ct.name} gärt es – das Reich ${o.name} ist unzufrieden.`;

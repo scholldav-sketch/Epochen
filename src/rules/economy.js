@@ -336,6 +336,8 @@ export function whyNot(ct, k) {
   const r = resWhy(ct.civ, k);
   if (r) return r;
   if (k === 'spaceship' && !ct.blds.lab) return 'benötigt ein Forschungslabor in dieser Stadt';
+  if (k === 'spaceship' && (G.launches || []).some((l) => l.cid === ct.civ))
+    return 'euer Raumschiff wird bereits auf den Start vorbereitet';
   if (k === 'spaceship' && G.opt && G.opt.vic && G.opt.vic.raumschiff === false)
     return 'Wissenschaftssieg ist in dieser Partie abgeschaltet';
   if (BU[k] && BU[k].needB && !ct.blds[BU[k].needB]) return 'benötigt ' + BU[BU[k].needB].n;
@@ -357,6 +359,7 @@ export function canBuild(ct, k) {
   if (b.needB && !ct.blds[b.needB]) return false;
   if (b.w && (G.wonders || {})[k] != null) return false;
   if (b.w && G.cities.some((x) => x.civ === c.id && x !== ct && x.build === k)) return false;
+  if (k === 'spaceship' && (G.launches || []).some((l) => l.cid === c.id)) return false;
   if (k === 'spaceship' && G.cities.some((x) => x.civ === c.id && x !== ct && x.build === 'spaceship'))
     return false;
   if (k === 'spaceship' && !ct.blds.lab) return false;
@@ -423,6 +426,19 @@ export function suggest(ct) {
   )
     return 'worker';
   if (cs.length < (c.ai ? 6 : 5) && settlers < 1 && ct.pop >= 2 && h >= 0) return 'settler';
+  // Startrampe: eigene verteidigen, gegen fremde Spione ausbilden
+  if (c.ai && (G.launches || []).some((l) => l.ct === ct.id)) {
+    const m = bestMil(c);
+    if (m && canBuild(ct, m)) return m;
+  }
+  if (
+    c.ai &&
+    (G.launches || []).some((l) => l.cid !== c.id && met(c.id, l.cid)) &&
+    canBuild(ct, 'spy') &&
+    unitsOf(c.id).filter((u) => UN[u.type].spy).length < 3 &&
+    rnd() < 0.5
+  )
+    return 'spy';
   // Händler und Spione der KI
   if (c.ai && !c.war && cs.length >= 2 && rnd() < 0.08 && canBuild(ct, 'trader')) return 'trader';
   if (
@@ -558,18 +574,10 @@ export function produce(ct, c, e, m) {
     }
     if (c.id === 0) log(0, `${ct.name}: ${BU[k].n} errichtet`);
     if (k === 'spaceship') {
-      if (G.hot) {
-        winFor(c.id, 'Das Raumschiff hat abgehoben. Wissenschaftssieg!', 'raumschiff');
-        return;
-      }
-      finishGame(
-        c.id === 0,
-        c.id === 0
-          ? 'Dein Raumschiff hat abgehoben. Wissenschaftssieg!'
-          : `${c.name} hat ein Raumschiff gestartet.`,
-        'raumschiff',
-        c.id,
-      );
+      // kein sofortiger Sieg: die Startvorbereitung beginnt, alle Reiche erfahren davon
+      delete ct.blds.spaceship;
+      startLaunch(c, ct);
+      ct.build = c.ai ? suggest(ct) : null;
       return;
     }
     if (c.ai) ct.build = suggest(ct);
@@ -761,4 +769,64 @@ export function score(c) {
   let s = 0;
   for (const ct of citiesOf(c.id)) s += 4 + ct.pop * 2;
   return s + Object.keys(c.techs).length * 5 + Object.keys(c.pol).length * 3;
+}
+
+// ---------- Raumschiffstart mit Countdown ----------
+// Dauer: 10 Runden auf Schnell, länger bei langsamerem Tempo. Belagerung halbiert den Fortschritt,
+// Sabotage durch Spione wirft ihn zurück, wird die Stadt erobert oder zerstört, scheitert der Start.
+export function launchTurns() {
+  return Math.round(10 * SM());
+}
+export function launchOf(ct) {
+  return (G.launches || []).find((l) => l.ct === ct.id);
+}
+export function startLaunch(c, ct) {
+  const n = launchTurns();
+  (G.launches = G.launches || []).push({ cid: c.id, ct: ct.id, left: n, total: n });
+  hooks.snd('wonder');
+  log(
+    c.id,
+    `${ct.name}: Das Raumschiff steht auf der Startrampe! Noch ${n} Runden Startvorbereitung – halte die Stadt.`,
+  );
+  for (const o of G.civs)
+    if (o.id !== c.id && o.alive && !o.rebel)
+      log(
+        o.id,
+        `${c.name} bereitet in ${ct.name} den Start eines Raumschiffs vor! In ${n} Runden hebt es ab – erobere oder sabotiere die Stadt, um den Start zu verhindern.`,
+      );
+}
+// eine Runde Startvorbereitung; gibt den Sieger zurück, falls eine Rakete abhebt
+export function launchTick() {
+  for (const l of [...(G.launches || [])]) {
+    const ct = G.cities.find((x) => x.id === l.ct);
+    if (!ct || ct.civ !== l.cid || !civ(l.cid).alive) {
+      G.launches = G.launches.filter((x) => x !== l);
+      const nm = ct ? ct.name : 'der Stadt';
+      for (const o of G.civs)
+        if (o.alive && !o.rebel)
+          log(
+            o.id,
+            `Der Raumschiffstart von ${civ(l.cid).name} in ${nm} ist gescheitert – die Stadt ist gefallen.`,
+          );
+      continue;
+    }
+    const sg = besieged(ct);
+    l.left = Math.max(0, l.left - (sg ? 0.5 : 1));
+    if (l.left <= 0) return l.cid;
+    if (Math.ceil(l.left) === 3 || (sg && l.cid === 0 && l.sg !== G.turn - 1))
+      log(
+        l.cid,
+        `${ct.name}: noch ${Math.ceil(l.left)} Runden bis zum Start${sg ? ' – die Belagerung verzögert die Vorbereitung' : ''}.`,
+      );
+    if (sg) l.sg = G.turn;
+  }
+  return null;
+}
+// Sabotage eines Spions in der Startstadt
+export function sabotageLaunch(ct) {
+  const l = launchOf(ct);
+  if (!l) return 0;
+  const add = Math.max(1, Math.round(3 * SM()));
+  l.left = Math.min(l.total, l.left + add);
+  return add;
 }

@@ -73,7 +73,15 @@ export function topbar() {
   $('#top').innerHTML =
     `<button class="chip" data-act="rank" aria-label="Übersicht der Reiche"><b>${G.turn}</b><small>${ERAS[era]}</small><span aria-hidden="true">📊</span></button>
 <button class="chip" data-act="hap" aria-label="Zufriedenheit">${face(h)}<b>${h > 0 ? '+' : ''}${h}</b></button>
-<button class="chip" data-act="fin" aria-label="Finanzen"><span class="d" style="background:#ffcf3a"></span><b>${fmt(c.gold)}</b><small style="${t.g < 0 ? 'color:var(--bad)' : ''}">${t.g >= 0 ? '+' : ''}${fmt(t.g)}</small></button>
+<button class="chip" data-act="fin" aria-label="Finanzen"><span class="d" style="background:#ffcf3a"></span><b>${fmt(c.gold)}</b><small style="${t.g < 0 ? 'color:var(--bad)' : ''}">${t.g >= 0 ? '+' : ''}${fmt(t.g)}</small></button>${(
+      G.launches || []
+    )
+      .filter((l) => l.cid === 0 || met(0, l.cid))
+      .map(
+        (l) =>
+          `<button class="chip launch${l.cid === 0 ? ' own' : ''}" data-act="victory" aria-label="Raumschiffstart"><span aria-hidden="true">🚀</span><b>${Math.ceil(l.left)}</b><small>${l.cid === 0 ? 'R' : civ(l.cid).name.slice(0, 8)}</small></button>`,
+      )
+      .join('')}
 <button class="chip grow" data-act="tech"><span><span class="d" style="background:#6fc3ff;display:inline-block;margin-right:6px"></span>${c.res ? TD[c.res].n + (c.q && c.q.length ? ' → ' + TD[c.q[c.q.length - 1]].n : '') : '<span style="color:var(--acc)">Forschung wählen</span>'}</span><small>${c.res ? rt + ' R' : '+' + fmt(t.s)}</small></button>
 <button class="chip grow" data-act="pol"><span><span class="d" style="background:#e07ae0;display:inline-block;margin-right:6px"></span>Kultur ${fmt(c.cult)}/${pc}</span><small>+${fmt(t.k)}</small></button>`;
   {
@@ -288,7 +296,7 @@ export function renderSheet() {
     const nCities = citiesOf(0).length;
     h = `<div class="sh-h"><div><h2>${ct.cap ? '★ ' : ''}${esc(ct.name)}</h2><span>Größe ${ct.pop} · Wachstum in ${gt} · ${ct.hp} LP${ct.founder != null && ct.founder !== 0 ? ' · erobert' : ''}</span></div>${nCities > 1 ? `<button class="btn nextc" data-act="nextcity" aria-label="Nächste Stadt">Nächste Stadt ›</button>` : ''}${X_}</div>
 <div class="yl"><div><b>${s >= 0 ? '+' : ''}${s.toFixed(1)}</b>Nahrung</div><div><b>${(y.p * m.p).toFixed(1)}</b>Produktion</div><div><b>${y.g.toFixed(1)}</b>Gold</div><div><b>${y.sci.toFixed(1)}</b>Wissen</div><div><b>${y.cult.toFixed(1)}</b>Kultur</div></div>
-${m.k ? `<p class="warn">${m.t} im Reich (${hv}): Wachstum ×${m.g}, Produktion ×${m.p}.</p>` : ''}
+${m.k ? `<p class="warn">${m.t} im Reich (${hv}): Wachstum ×${m.g}, Produktion ×${m.p}.</p>` : ''}${launchOf(ct) ? `<p class="warn">🚀 Startvorbereitung: noch ${Math.ceil(launchOf(ct).left)} Runden. Halte die Stadt – Belagerung verzögert den Start, eine Eroberung beendet ihn.</p>` : ''}
 <div class="seg" role="group" aria-label="Fokus">${Object.keys(FOC)
       .map((f) => `<button data-act="focus:${f}" class="${ct.focus === f ? 'on' : ''}">${FOCN[f]}</button>`)
       .join('')}</div>${cur}${

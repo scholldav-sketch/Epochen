@@ -45,3 +45,34 @@ describe('Startoptionen', () => {
     expect(vicOn('kultur')).toBe(true);
   });
 });
+
+import { launchTick, launchTurns, startLaunch } from '../src/rules/economy.js';
+import { sabotageLaunch } from '../src/rules/economy.js';
+import { SPEED } from '../src/data.js';
+describe('Raumschiffstart mit Countdown', () => {
+  it('dauert 10 Runden auf Schnell, länger auf Normal und Episch', () => {
+    createGame(2, 1, 0);
+    expect(launchTurns()).toBe(10);
+    createGame(2, 1, 1);
+    expect(launchTurns()).toBe(Math.round(10 * SPEED[1].m));
+    createGame(2, 1, 2);
+    expect(launchTurns()).toBe(25);
+  });
+  it('startet erst nach dem Countdown, Sabotage verzögert, Eroberung bricht ab', () => {
+    createGame(2, 1, 0, 'sumer', []);
+    const s = unitsOf(0).find((u) => u.type === 'settler');
+    const ct = found(s);
+    startLaunch(P(), ct);
+    for (let k = 0; k < 9; k++) expect(launchTick()).toBe(null);
+    expect(sabotageLaunch(ct)).toBeGreaterThan(0);
+    let n = 0;
+    while (launchTick() == null && n < 20) n++;
+    expect(n).toBeGreaterThan(1);
+    // neuer Start, dann geht die Stadt verloren
+    G.launches = [];
+    startLaunch(P(), ct);
+    ct.civ = 1;
+    expect(launchTick()).toBe(null);
+    expect(G.launches.length).toBe(0);
+  });
+});

@@ -4,7 +4,7 @@ import { DIFF, IMP, LINES, PEOPLES, PEOPLE_KEYS, RES, TE, UN } from '../data.js'
 import { dist, nbrs } from '../hex.js';
 import { genMap, pickStarts, MAPSIZE } from '../map.js';
 import { isEnemy, meetCheck, processDeals } from './diplomacy.js';
-import { happy, mkUnit, mvOf, score, upkeep } from './economy.js';
+import { happy, mkUnit, mvOf, score, upkeep, launchTick } from './economy.js';
 import { polAvail } from './tech.js';
 import { placeRuins, rollEvent, vicOn, victoryCheck, victoryWarnings } from './events.js';
 import { autoWork, checkAlive, explore, moveUnit, visible } from './units.js';
@@ -175,6 +175,8 @@ export function worldTurn() {
   if (G.over) return;
   const vc = victoryCheck();
   if (vc) return winFor(vc.cid, vc.msg, vc.how);
+  const lc = launchTick();
+  if (lc != null) return winFor(lc, 'Das Raumschiff hat abgehoben. Wissenschaftssieg!', 'raumschiff');
   victoryWarnings();
   G.turn++;
   for (const u of G.units) u.mp = mvOf(u);

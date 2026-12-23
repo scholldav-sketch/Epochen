@@ -1530,6 +1530,17 @@
         height: 100%;
         border-radius: 3px;
       }
+      .chip.launch {
+        border: 1px solid var(--bad);
+        background: rgba(224, 82, 82, 0.18);
+        --gc: rgba(255, 90, 95, 0.5);
+        animation: selPulse 1.6s ease-in-out infinite;
+      }
+      .chip.launch.own {
+        border-color: var(--good);
+        background: rgba(110, 200, 120, 0.18);
+        --gc: rgba(111, 208, 140, 0.5);
+      }
       .advb {
         width: 100%;
         display: flex;

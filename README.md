@@ -216,8 +216,10 @@ Alles in `rules/events.js`. Die Logik legt Angebote in `G.offers` ab; die Oberfl
 | Herrschaft | ein Reich hält alle ursprünglichen Hauptstädte (ab 4 Reichen: alle bis auf eine) – oder alle Rivalen sind besiegt |
 | Kultur | gesammelte Kultur `c.cultT` ≥ `VIC.cult` × Tempofaktor (Normal: 4800) |
 | Weltwunder | `VIC.wonders` = 7 Weltwunder im eigenen Besitz |
-| Wissenschaft | Raumschiff gebaut |
+| Wissenschaft | Raumschiff gebaut und Startvorbereitung überstanden |
 | Punkte | nach dem Rundenlimit |
+
+**Raumschiffstart (ab 2.4.0):** Ist das Raumschiff fertig, beginnt ein öffentlicher Countdown von `round(10 × SM())` Runden (Schnell 10, Normal 16, Episch 25). `G.launches = [{ cid, ct, left, total }]`, verwaltet in `rules/economy.js` (`startLaunch`, `launchTick`, `sabotageLaunch`, `launchOf`, `launchTurns`); `worldTurn` ruft `launchTick` nach `victoryCheck`. Belagerung zählt nur eine halbe Runde, Spionage-Sabotage in der Startstadt wirft `round(3 × SM())` Runden zurück (höchstens bis zum Anfang), Eroberung oder Zerstörung der Stadt lässt den Start scheitern – der Eroberer erbt ihn nicht. Pro Reich ist nur ein Start gleichzeitig möglich. Die KI erklärt dem startenden Reich eher den Krieg, greift die Startstadt bevorzugt an, schickt Spione zur Sabotage und verteidigt die eigene Rampe. Anzeige: Chip 🚀 in der Kopfleiste, Hinweis im Stadtblatt und in den Siegbedingungen. `swapCiv` tauscht `launches[].cid` mit.
 
 `G.over` enthält `{ win, msg, how, cid }`. Balancetest Dezember 2026 (120 KI-Partien, Normal): Raumschiff 55 %, Kultur 23 %, Weltwunder 22 %. Herrschaft schafft die KI selten; sie ist vor allem ein Weg für Spieler, die erobern.
 
