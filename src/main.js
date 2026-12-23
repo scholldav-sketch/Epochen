@@ -310,30 +310,39 @@ const mapOpt = {
   type: 'cont',
   ev: 2,
   ru: 2,
-  era: 0,
+  era: -1,
   res: 1,
   vic: { herrschaft: true, kultur: true, wunder: true, raumschiff: true, punkte: true },
 };
 // Weitere Einstellungen: eigenes Fenster
 const ADV = [
-  ['era', 'Startzeitalter', ['Antike', 'Mittelalter', 'Renaissance', 'Industrie', 'Moderne'], 0],
+  // Startzeitalter: Wert = Knopf − 1 (Urzeit ist intern Epoche −1)
+  [
+    'era',
+    'Startzeitalter',
+    ['Urzeit', 'Antike', 'Mittelalter', 'Renaissance', 'Industrie', 'Moderne'],
+    -1,
+    -1,
+  ],
   ['res', 'Ressourcen', ['Wenig', 'Normal', 'Viel'], 1],
   ['ev', 'Zufallsereignisse', ['Aus', 'Selten', 'Normal', 'Häufig'], 2],
   ['ru', 'Ruinen', ['Keine', 'Wenige', 'Normal', 'Viele'], 2],
 ];
 function advSummary() {
-  const p = ADV.filter(([k, , , d]) => mapOpt[k] !== d).map(([k, n, o]) => `${n}: ${o[mapOpt[k]]}`);
+  const p = ADV.filter(([k, , , d]) => mapOpt[k] !== d).map(
+    ([k, n, o, , off = 0]) => `${n}: ${o[mapOpt[k] - off]}`,
+  );
   const off = VICS.filter(([k]) => !mapOpt.vic[k]).map(([, n]) => n.replace(/^\S+ /, ''));
   if (off.length) p.push('ohne ' + off.join(', '));
   $('#advSum').textContent = p.length ? p.join(' · ') : 'Standard';
 }
 function advModal() {
   setModalKind('adv');
-  const seg = ([k, n, o]) =>
-    `<div class="lbl">${n}</div><div class="seg${o.length > 4 ? ' wrap' : ''}">${o.map((t, i) => `<button data-act="advset:${k}:${i}" class="${mapOpt[k] === i ? 'on' : ''}" aria-pressed="${mapOpt[k] === i}">${t}</button>`).join('')}</div>`;
+  const seg = ([k, n, o, , off = 0]) =>
+    `<div class="lbl">${n}</div><div class="seg${o.length > 4 ? ' wrap' : ''}">${o.map((t, i) => `<button data-act="advset:${k}:${i + off}" class="${mapOpt[k] === i + off ? 'on' : ''}" aria-pressed="${mapOpt[k] === i + off}">${t}</button>`).join('')}</div>`;
   openModal(
     'Weitere Einstellungen',
-    `${seg(ADV[0])}<p class="hint">Ein späteres Zeitalter beginnt mit allem Wissen der früheren Epochen, mehr Gold, einem zweiten Siedler und einem Arbeiter.</p>${seg(ADV[1])}${seg(ADV[2])}${seg(ADV[3])}
+    `${seg(ADV[0])}<p class="hint">In der Urzeit beginnt jedes Volk ohne Landwirtschaft und mit einer Urzeit-Technologie; seine Antike-Technologien folgen mit der Sesshaftigkeit. Ein späteres Zeitalter beginnt mit allem Wissen der früheren Epochen, mehr Gold, einem zweiten Siedler und einem Arbeiter.</p>${seg(ADV[1])}${seg(ADV[2])}${seg(ADV[3])}
 <div class="lbl">Siegbedingungen</div><div class="vchips">${VICS.map(([k, n]) => `<button class="vchip${mapOpt.vic[k] ? ' on' : ''}" data-act="advvic:${k}" aria-pressed="${mapOpt.vic[k]}">${n}</button>`).join('')}</div>
 <p class="hint">Abgewählte Siege zählen in dieser Partie nicht. Wer alle Rivalen besiegt, gewinnt immer. Ohne Punktesieg gibt es kein Rundenlimit.</p>
 <div class="acts"><button class="btn" data-act="advreset">Standard</button><button class="btn pri" data-act="mclose" style="flex:1">Fertig</button></div>`,
@@ -619,7 +628,7 @@ document.addEventListener('click', (e) => {
       advModal();
       break;
     case 'advreset':
-      Object.assign(mapOpt, { ev: 2, ru: 2, era: 0, res: 1 });
+      Object.assign(mapOpt, { ev: 2, ru: 2, era: -1, res: 1 });
       for (const [k] of VICS) mapOpt.vic[k] = true;
       showMapOpt();
       advModal();

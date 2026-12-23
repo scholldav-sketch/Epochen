@@ -1,7 +1,7 @@
 // Statusleiste, Bottom-Sheets, Rendern.
 import { WPIC } from '../render/wonderPics.js';
 import { validSite } from '../ai.js';
-import { BU, ERAS, FOC, FOCN, ICON, ICONF, IMP, RES, TD, TE, TER, UN } from '../data.js';
+import { BU, ERAS, eraName, FOC, FOCN, ICON, ICONF, IMP, RES, TD, TE, TER, UN } from '../data.js';
 import { dist, ringR } from '../hex.js';
 import { siteScore } from '../map.js';
 import { draw, focusOn } from '../render/canvas.js';
@@ -66,12 +66,12 @@ export function topbar() {
   const c = P(),
     t = totals(c),
     h = happy(c).v,
-    era = Math.max(...Object.keys(c.techs).map((k) => TD[k].era));
+    era = Math.max(-1, ...Object.keys(c.techs).map((k) => TD[k].era));
   const rc = c.res ? techCost(c.res, c) : 0;
   const rt = c.res ? Math.max(1, Math.ceil((rc - c.resP) / Math.max(0.1, t.s))) : 0;
   const pc = polCost(c);
   $('#top').innerHTML =
-    `<button class="chip" data-act="rank" aria-label="Übersicht der Reiche"><b>${G.turn}</b><small>${ERAS[era]}</small><span aria-hidden="true">📊</span></button>
+    `<button class="chip" data-act="rank" aria-label="Übersicht der Reiche"><b>${G.turn}</b><small>${eraName(era)}</small><span aria-hidden="true">📊</span></button>
 <button class="chip" data-act="hap" aria-label="Zufriedenheit">${face(h)}<b>${h > 0 ? '+' : ''}${h}</b></button>
 <button class="chip" data-act="fin" aria-label="Finanzen"><span class="d" style="background:#ffcf3a"></span><b>${fmt(c.gold)}</b><small style="${t.g < 0 ? 'color:var(--bad)' : ''}">${t.g >= 0 ? '+' : ''}${fmt(t.g)}</small></button>${(
       G.launches || []

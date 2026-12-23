@@ -1,5 +1,5 @@
 // Speichern, Laden, Migration alter Spielstände.
-import { PEOPLES, UN } from './data.js';
+import { PEOPLES, TE, UN } from './data.js';
 import { G } from './state.js';
 
 export const KEY = 'epochen-proto-1';
@@ -93,6 +93,11 @@ export function migrate(g) {
     return null;
   const cl = (t) => String(t ?? '').replace(/[<>&"']/g, '');
   g.diff = g.diff ?? 1;
+  // Spielstände vor 2.5.0 begannen in der Antike: alle Urzeit-Technologien gelten als erforscht
+  if (!g.uz) {
+    for (const c of g.civs) if (c.techs && !c.rebel) for (const t of TE) if (t[2] < 0) c.techs[t[0]] = 1;
+    g.uz = 1;
+  }
   if (!g.dip) {
     g.dip = {};
     const ids = g.civs.filter((c) => !c.rebel).map((c) => c.id);

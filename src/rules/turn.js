@@ -1,6 +1,6 @@
 // Regeln: Spielstart, Rundenablauf, Spielende.
 import { aiTurn, rebelTurn } from '../ai.js';
-import { DIFF, IMP, LINES, PEOPLES, PEOPLE_KEYS, RES, TE, UN } from '../data.js';
+import { DIFF, IMP, LINES, PEOPLES, PEOPLE_KEYS, RES, TE, UN, USTART } from '../data.js';
 import { dist, nbrs } from '../hex.js';
 import { genMap, pickStarts, MAPSIZE } from '../map.js';
 import { isEnemy, meetCheck, processDeals } from './diplomacy.js';
@@ -51,14 +51,18 @@ export function createGame(n, d, sp, pk, op, mo) {
       deals: [],
       offers: [],
       wonders: {},
+      uz: 1,
     });
     genMap(Math.floor(Math.random() * 1e9), mo.type || 'cont', mo.res ?? 1);
     const st = pickStarts(n + 1);
     if (st.length < n + 1) continue;
     for (let k = 0; k <= n; k++) {
       const d = PEOPLES[picks[k]],
-        techs = { agri: 1 };
-      for (const t of d.start || []) techs[t] = 1;
+        uz = (mo.era || 0) < 0,
+        techs = uz ? {} : { agri: 1 };
+      // Urzeit-Start: eine Urzeit-Technologie, die Antike-Technologien des Volkes folgen mit der Sesshaftigkeit
+      if (uz) techs[USTART[picks[k]] || 'fire'] = 1;
+      else for (const t of d.start || []) techs[t] = 1;
       // späteres Startzeitalter: alles Wissen der früheren Epochen
       for (const t of TE) if (t[2] < (mo.era || 0)) techs[t[0]] = 1;
       G.civs.push({
@@ -72,8 +76,9 @@ export function createGame(n, d, sp, pk, op, mo) {
         seat: k,
         ai: k > 0 && !hum.includes(k),
         alive: true,
-        gold: (k > 0 && !hum.includes(k) ? 10 : 15) + 60 * (mo.era || 0),
+        gold: (k > 0 && !hum.includes(k) ? 10 : 15) + 60 * Math.max(0, mo.era || 0),
         techs,
+        ...(uz && d.start && d.start.length ? { ust: [...d.start] } : {}),
         res: null,
         resP: 0,
         cult: 0,
@@ -98,7 +103,7 @@ export function createGame(n, d, sp, pk, op, mo) {
       gold: 0,
     });
     G.reb = n + 1;
-    const era = mo.era || 0;
+    const era = Math.max(0, mo.era || 0);
     st.forEach((s, k) => {
       G.units.push(mkUnit(k, 'settler', s));
       const fr = nbrs(s).filter((j) => !['water'].includes(G.tiles[j].t));

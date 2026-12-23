@@ -287,3 +287,14 @@ Im Startbildschirm unter „Weitere Einstellungen“ (eigenes Fenster, `advModal
 - **Ressourcen** `res` 0/1/2 (wenig/normal/viel): Häufigkeit von Land- und Fischressourcen und Mindestzahl strategischer Ressourcen in `genMap`.
 - **Zufallsereignisse** `ev` und **Ruinen** `ru` wie bisher.
 - **Siegbedingungen** `vic` = { herrschaft, kultur, wunder, raumschiff, punkte }, Standard alle an. `vicOn(k)` in `rules/events.js`; abgewählte Siege werden nicht geprüft, das Raumschiff ist dann nicht baubar, ohne Punktesieg gibt es kein Rundenlimit. Wer alle Rivalen besiegt, gewinnt immer.
+
+## Urzeit (ab 2.5.0)
+
+Eine Epoche vor der Antike, intern **Epoche −1** (`eraName(e)` in `data.js` liefert „Urzeit“). So bleiben alle bisherigen Epochen-Nummern und alten Spielstände gültig.
+
+- **9 Technologien** in `TE` (Epoche −1): Feuer, Steinwerkzeuge → Sprache, Höhlenmalerei, Jagd, Einbaum → Bestattungsriten, Domestikation → Sesshaftigkeit. Landwirtschaft braucht Sesshaftigkeit; Bogenschießen hängt an Jagd, Mystik zusätzlich an Bestattungsriten, Seefahrt an Einbaum, Pferdezucht an Domestikation.
+- **Kosten:** `UBASE` = 6 in `rules/tech.js` statt des Antike-Grundwerts. Messung (KI-Partien, Urzeit-Start): Sesshaftigkeit im Schnitt nach 13 / 23 / 31 Runden (Schnell / Normal / Episch); das Mittelalter kommt 7–12 Runden später als beim Antike-Start.
+- **Wirkungen:** Feuerstelle (`hearth`, Feuer), Ahnenplatz (`ancestors`, Bestattungsriten), Jäger (`hunter`, Jagd: `woods` – Wald/Hügel kosten 1 Bewegung über `ecost(a, b, u)`, +25 % im Wald), Einbaum (`canoe`, `coast: 1`, `cargo: 1`, Anfang der Schiffsreihe). In `cityY`: Sprache +1 Forschung und Höhlenmalerei +1 Kultur in der Hauptstadt, Jagd +1 Nahrung, wenn die Stadt Wald bewirtschaftet. `uStr`: Krieger mit Steinwerkzeugen 7 statt 6. `visible`: Domestikation +1 Sicht für Späher und Jäger. Texte ohne Einheit/Gebäude in `UNL`.
+- **Start:** `mapOpt.era` = −1 (Standard im Startbildschirm; `createGame` ohne `era` startet weiter in der Antike). Jedes Volk bekommt `USTART[volk]`; seine Antike-Technologien (`start`) stehen in `c.ust` und kommen in `learn()` mit der Sesshaftigkeit.
+- **Alte Spielstände:** `migrate` gibt allen Reichen die Urzeit-Technologien, wenn `G.uz` fehlt.
+- Einheitensymbole für Jäger und Einbaum sind vorläufig (Bogenschütze, Galeere) bis zu eigenen Vorlagen.

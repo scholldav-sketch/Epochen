@@ -3,12 +3,14 @@ import { ID, PT, TD, TE } from '../data.js';
 import { freeSpot, mkUnit } from './economy.js';
 import { G, SM, SMT, citiesOf, hooks, log } from '../state.js';
 
+// Grundkosten der Urzeit: auf Normal dauert sie etwa 18 Runden
+export const UBASE = 6;
 export function techCost(id, c) {
   const t = TD[id],
     k = TE.filter((x) => x[2] === t.era).findIndex((x) => x[0] === id),
     half = id === 'iron' && c && c.people === 'hittite';
   // steile Kurve über die Epochen, innerhalb einer Epoche wird jede Stufe etwas teurer
-  const base = [19, 48, 190, 300, 440][t.era];
+  const base = t.era < 0 ? UBASE : [19, 48, 190, 300, 440][t.era];
   return Math.round(base * (1 + 0.08 * k) * SMT() * (half ? 0.5 : 1));
 }
 export function preOk(c, p) {
@@ -55,6 +57,14 @@ export function resPath(c, id) {
 }
 export function learn(c, id) {
   c.techs[id] = 1;
+  // Urzeit-Start: mit der Sesshaftigkeit kommen die Antike-Technologien des Volkes
+  if (id === 'settle' && c.ust) {
+    const got = c.ust.filter((t) => !c.techs[t]);
+    for (const t of got) c.techs[t] = 1;
+    delete c.ust;
+    if (got.length)
+      log(c.id, `Sesshaft geworden: Euer Volk kennt nun auch ${got.map((t) => TD[t].n).join(' und ')}.`);
+  }
   if (c.id === 0) hooks.snd('tech');
   if (c.res === id) c.res = null;
   c.q = (c.q || []).filter((t) => !c.techs[t]);

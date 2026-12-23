@@ -165,8 +165,12 @@ export function mcost(i) {
 export function isRoad(i) {
   return G.tiles[i].road || !!cityAt(i);
 }
-export function ecost(a, b) {
-  return isRoad(a) && isRoad(b) ? 1 / 3 : mcost(b);
+export function ecost(a, b, u) {
+  if (isRoad(a) && isRoad(b)) return 1 / 3;
+  const m = mcost(b);
+  // Jäger: Wald und Hügel kosten nur 1 Bewegung
+  if (u && m > 1 && UN[u.type].woods && ['forest', 'hill'].includes(G.tiles[b].t)) return 1;
+  return m;
 }
 export function hostileAt(i, cid) {
   const c = cityAt(i);
@@ -201,7 +205,7 @@ export function path(u, goal) {
         }
         if (ok[n] === 2) continue;
       }
-      const nd = d[cur] + ecost(cur, n);
+      const nd = d[cur] + ecost(cur, n, u);
       if (nd < d[n]) {
         d[n] = nd;
         pv[n] = cur;
@@ -239,7 +243,7 @@ export function reach(u) {
       if (!canEnter(u, n)) continue;
       if (cityAt(n) && cityAt(n).civ !== u.civ) continue;
       if (!roomFor(u, n)) continue;
-      const nd = d[cur] + ecost(cur, n);
+      const nd = d[cur] + ecost(cur, n, u);
       if (nd < d[n]) {
         d[n] = nd;
         mv.add(n);
@@ -276,7 +280,7 @@ export function moveUnit(u, goal, atk) {
     // fremde Städte betritt man nur als Angreifer oder Spion
     if (cityAt(n) && cityAt(n).civ !== u.civ && !UN[u.type].trade) break;
     if (!roomFor(u, n)) break;
-    u.mp = Math.max(0, u.mp - ecost(u.i, n));
+    u.mp = Math.max(0, u.mp - ecost(u.i, n, u));
     if (u.mp < 0.01) u.mp = 0;
     u.i = n;
     u.ship = null;
@@ -305,6 +309,9 @@ export function uStr(u, def, oppGp) {
   }
   if (oppGp === false && UN[u.type].gp) s *= 1.25;
   if (!def && UN[u.type].atk) s *= UN[u.type].atk;
+  // Jäger im Wald, Krieger mit Steinwerkzeugen
+  if (UN[u.type].woods && G.tiles[u.i].t === 'forest') s *= 1.25;
+  if (u.type === 'warrior' && civ(u.civ).techs.stone) s *= 7 / 6;
   return s;
 }
 export function cStr(ct, oppGp) {
@@ -629,7 +636,14 @@ export function explore(u) {
 }
 export function visible() {
   const v = new Uint8Array(G.W * G.H);
-  for (const u of G.units) if (u.civ === 0) for (const j of ringR(u.i, u.type === 'scout' ? 3 : 2)) v[j] = 1;
+  const dm = civ(0).techs.domest ? 1 : 0;
+  for (const u of G.units)
+    if (u.civ === 0)
+      for (const j of ringR(
+        u.i,
+        (u.type === 'scout' ? 3 : 2) + (dm && (u.type === 'scout' || u.type === 'hunter') ? 1 : 0),
+      ))
+        v[j] = 1;
   for (const c of G.cities) if (c.civ === 0) for (const j of ringR(c.i, 2)) v[j] = 1;
   G.tiles.forEach((T, i) => {
     if (T.own === 0) v[i] = 1;

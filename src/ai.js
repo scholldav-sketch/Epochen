@@ -314,7 +314,7 @@ function groupMarch(c, u, tg) {
   for (const n of p) {
     if (hostileAt(n, c.id) || n === goal) break;
     if (unitsAt(n).filter((x) => x.civ === c.id).length + grp.length > STACK) break;
-    spent += ecost(cur, n);
+    spent += ecost(cur, n, u);
     if (spent > mp + 0.01) break;
     cur = n;
     dest = n;

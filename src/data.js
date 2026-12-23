@@ -1,6 +1,11 @@
 // Reine Spieldaten: Gelände, Ressourcen, Einheiten, Gebäude, Technologien, Politiken, Herrscher. Keine Abhängigkeiten.
 
 export const ERAS = ['Antike', 'Mittelalter', 'Renaissance', 'Industrie', 'Moderne'];
+// Die Urzeit liegt vor der Antike und hat intern die Epoche -1 (so bleiben alte Spielstände gültig).
+export const ERA_U = 'Urzeit';
+export function eraName(e) {
+  return e < 0 ? ERA_U : ERAS[e];
+}
 export const TER = {
   water: { n: 'Wasser', f: 1, p: 0, g: 2, c: '#2b6c8f', mv: 99 },
   grass: { n: 'Grasland', f: 2, p: 0, g: 0, c: '#6aa84f', mv: 1 },
@@ -53,6 +58,16 @@ export const UN = {
   settler: { n: 'Siedler', a: 'Si', s: 0, mv: 2, c: 40 },
   worker: { n: 'Arbeiter', a: 'Ar', s: 0, mv: 2, c: 25, wk: 1 },
   scout: { n: 'Späher', a: 'Sp', s: 4, mv: 3, c: 15 },
+  hunter: {
+    n: 'Jäger',
+    a: 'Jä',
+    s: 5,
+    mv: 2,
+    c: 15,
+    t: 'hunting',
+    woods: 1,
+    d: 'Wald und Hügel kosten nur 1 Bewegung, +25 % Stärke im Wald',
+  },
   trader: {
     n: 'Händler',
     a: 'Hä',
@@ -98,6 +113,18 @@ export const UN = {
   cannon: { n: 'Kanone', a: 'Kn', s: 26, mv: 2, c: 85, t: 'physics', gp: 1, siege: 1 },
   cavalry: { n: 'Kavallerie', a: 'Kv', s: 32, mv: 3, c: 90, t: 'metallurgy', mtd: 1, gp: 1, needs: 'horses' },
   artillery: { n: 'Artillerie', a: 'Ar', s: 44, mv: 2, c: 130, t: 'rocketry', gp: 1, siege: 1 },
+  canoe: {
+    n: 'Einbaum',
+    a: 'Ei',
+    s: 1,
+    mv: 3,
+    c: 20,
+    t: 'dugout',
+    naval: 1,
+    cargo: 1,
+    coast: 1,
+    d: 'Trägt eine Einheit; fährt nur auf Wasser direkt an der Küste',
+  },
   galley: {
     n: 'Galeere',
     a: 'Ga',
@@ -162,6 +189,8 @@ export const BU = {
   barracks: { n: 'Kaserne', c: 35, t: 'bronze', d: '+25 % Produktion für Militäreinheiten' },
   stable: { n: 'Stall', c: 35, t: 'horse', d: '+25 % Produktion für Reiter und Ritter' },
   granary: { n: 'Kornspeicher', c: 40, t: 'pottery', d: '+2 Nahrung' },
+  hearth: { n: 'Feuerstelle', c: 25, t: 'fire', f: 1, hap: 1, d: '+1 Nahrung, +1 Zufriedenheit' },
+  ancestors: { n: 'Ahnenplatz', c: 30, t: 'burial', cult: 1, hap: 1, d: '+1 Kultur, +1 Zufriedenheit' },
   temple: { n: 'Tempel', c: 40, t: 'myst', d: '+2 Zufriedenheit, +1 Kultur' },
   walls: { n: 'Stadtmauer', c: 45, t: 'masonry', d: '+50 % Verteidigung' },
   library: { n: 'Bibliothek', c: 55, t: 'writing', d: '+2 und +50 % Wissenschaft' },
@@ -250,13 +279,23 @@ export const BU = {
   },
 };
 export const TE = [
-  ['agri', 'Landwirtschaft', 0, []],
+  // Urzeit (Epoche -1): zwei Stränge, Feuer und Steinwerkzeuge, führen zur Sesshaftigkeit
+  ['fire', 'Feuer', -1, []],
+  ['stone', 'Steinwerkzeuge', -1, []],
+  ['speech', 'Sprache', -1, ['fire']],
+  ['cavepaint', 'Höhlenmalerei', -1, ['fire']],
+  ['hunting', 'Jagd', -1, ['stone']],
+  ['dugout', 'Einbaum', -1, ['stone']],
+  ['burial', 'Bestattungsriten', -1, ['speech']],
+  ['domest', 'Domestikation', -1, ['hunting']],
+  ['settle', 'Sesshaftigkeit', -1, ['speech', 'hunting']],
+  ['agri', 'Landwirtschaft', 0, ['settle']],
   ['pottery', 'Töpferei', 0, ['agri']],
-  ['archery', 'Bogenschießen', 0, ['agri']],
-  ['sailing', 'Seefahrt', 0, ['pottery']],
+  ['archery', 'Bogenschießen', 0, ['hunting']],
+  ['sailing', 'Seefahrt', 0, ['pottery', 'dugout']],
   ['bronze', 'Bronzeverarbeitung', 0, ['agri']],
-  ['horse', 'Pferdezucht', 0, ['agri']],
-  ['myst', 'Mystik', 0, ['pottery']],
+  ['horse', 'Pferdezucht', 0, ['agri', 'domest']],
+  ['myst', 'Mystik', 0, ['pottery', 'burial']],
   ['writing', 'Schrift', 0, ['pottery']],
   ['masonry', 'Mauerwerk', 0, ['bronze']],
   ['iron', 'Eisenverarbeitung', 1, ['bronze']],
@@ -411,6 +450,13 @@ for (const k in UN) if (UN[k].t) UNL[UN[k].t].push(UN[k].n);
 for (const k in BU) if (BU[k].t) UNL[BU[k].t].push(BU[k].n);
 for (const t of PT) if (t.req) UNL[t.req].push('Politik: ' + t.n);
 UNL.industry.push('Ideologien');
+// Wirkungen der Urzeit, die keine Einheit und kein Gebäude sind
+UNL.stone.push('Krieger +1 Stärke');
+UNL.speech.push('+1 Forschung in der Hauptstadt');
+UNL.cavepaint.push('+1 Kultur in der Hauptstadt');
+UNL.hunting.push('+1 Nahrung in Städten, die Wald bewirtschaften');
+UNL.domest.push('Späher und Jäger sehen 1 Feld weiter');
+UNL.settle.push('Landwirtschaft, Ende der Urzeit');
 export const CIV = [
   {
     n: 'Valoria',
@@ -464,13 +510,27 @@ export const IMP = {
   silk: { n: 'Seidenplantage', g: 2, t: 'pottery', d: '+2 Gold' },
   spice: { n: 'Plantage', f: 1, g: 1, t: 'pottery', d: '+1 Nahrung, +1 Gold' },
 };
+// Start-Technologie der Völker beim Urzeit-Start; ihre Antike-Technologien (start) folgen mit der Sesshaftigkeit
+export const USTART = {
+  sumer: 'speech',
+  egypt: 'cavepaint',
+  akkad: 'hunting',
+  indus: 'dugout',
+  minoan: 'dugout',
+  shang: 'speech',
+  olmec: 'cavepaint',
+  hittite: 'hunting',
+  caral: 'cavepaint',
+};
 export const LINES = [
   ['warrior', 'archer', 'spear', 'sword', 'musket', 'rifle', 'infantry'],
   ['horse', 'knight', 'cavalry', 'tank'],
   ['catapult', 'cannon', 'artillery'],
-  ['galley', 'cog', 'galleon', 'frigate', 'ironclad', 'destroyer'],
+  ['canoe', 'galley', 'cog', 'galleon', 'frigate', 'ironclad', 'destroyer'],
 ];
 export const ICON = {
+  hunter: 'M4 20 L17 7 M13 5 L20 4 L19 11 Z M4 8 Q8 4 12 8',
+  canoe: 'M2 14 Q12 20 22 14 Z M12 14 V6',
   archer: 'M8 3 Q18 12 8 21 M8 3 V21 M3 12 H20 M17 9 L20 12 L17 15',
   galleon:
     'M2 15 H22 L19 20 H5 Z M7 15 V3 M13 15 V4 M18 15 V7 M7 4 Q11 7 7 11 M13 5 Q17 8 13 12 M18 8 Q21 10 18 13',

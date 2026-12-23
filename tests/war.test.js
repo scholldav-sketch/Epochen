@@ -17,8 +17,8 @@ function capital(cid) {
 }
 
 describe('Tempo und Technologien', () => {
-  it('40 Technologien, Episch verlangsamt die Forschung stärker als Einheiten', () => {
-    expect(TE.length).toBe(40);
+  it('49 Technologien (9 davon Urzeit), Episch verlangsamt die Forschung stärker als Einheiten', () => {
+    expect(TE.length).toBe(49);
     createGame(2, 1, 0);
     const t0 = techCost('rifling'),
       u0 = itemCost('rifle');

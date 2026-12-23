@@ -261,6 +261,13 @@ export function cityY(ct, e) {
   }
   p += e.prodCity || 0;
   g += e.goldCity || 0;
+  // Urzeit: Sprache und Höhlenmalerei in der Hauptstadt, Jagd bei bewirtschaftetem Wald
+  {
+    const tk = civ(ct.civ).techs || {};
+    if (ct.cap && tk.speech) xsci += 1;
+    if (ct.cap && tk.cavepaint) xcult += 1;
+    if (tk.hunting && worked.some((i) => G.tiles[i].t === 'forest')) f += 1;
+  }
   let sci =
     1 +
     ct.pop +
@@ -414,7 +421,7 @@ export function suggest(ct) {
     bm = bestMil(c);
   if (!unitAt(ct.i) && mil < cs.length) return bm;
   if (h < 1)
-    for (const k0 of ['bath', 'temple', 'plaza', 'colosseum', 'stadium']) {
+    for (const k0 of ['hearth', 'ancestors', 'bath', 'temple', 'plaza', 'colosseum', 'stadium']) {
       const k = replOf(c, k0);
       if (canBuild(ct, k)) return k;
     }
@@ -450,6 +457,23 @@ export function suggest(ct) {
     G.civs.some((o) => o.id !== c.id && o.alive && !o.rebel && met(c.id, o.id))
   )
     return 'spy';
+  // Urzeit: Jäger als Erkunder und Wächter, ab und zu ein Einbaum an der Küste
+  if (
+    c.ai &&
+    G.turn < 120 &&
+    rnd() < 0.05 &&
+    canBuild(ct, 'hunter') &&
+    !unitsOf(c.id).some((u) => u.type === 'hunter')
+  )
+    return 'hunter';
+  if (
+    c.ai &&
+    coastal(ct) &&
+    rnd() < 0.03 &&
+    canBuild(ct, 'canoe') &&
+    !unitsOf(c.id).some((u) => UN[u.type].naval)
+  )
+    return 'canoe';
   if (c.ai && c.war && coastal(ct) && rnd() < 0.12) {
     const nv = ['destroyer', 'frigate', 'cog'].find((k) => canBuild(ct, k));
     if (nv) return nv;
@@ -463,7 +487,9 @@ export function suggest(ct) {
     return sg && rnd() < 0.3 ? sg : bm;
   }
   for (const k0 of [
+    'hearth',
     'monument',
+    'ancestors',
     'granary',
     'library',
     'market',
