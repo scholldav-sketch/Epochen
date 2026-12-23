@@ -5,7 +5,10 @@ import { closeModal, openModal } from './modals.js';
 import { setModalKind } from './uistate.js';
 
 let deferred = null,
-  swReg = null;
+  swReg = null,
+  hooks = { inGame: () => false, save: async () => null };
+const RESUME = 'epochen-resume',
+  UPDATED = 'epochen-updated';
 const standalone = () =>
   (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 const native = () =>
@@ -18,7 +21,52 @@ const topLevel = () => {
   }
 };
 
-export function initPwa() {
+// Automatische Updates: Eine neue Version wird im Hintergrund geladen und eingespielt, sobald es niemanden stört –
+// sofort im Hauptmenü, während einer Partie erst, wenn die App in den Hintergrund geht (vorher wird gespeichert,
+// nach dem Neustart geht es im selben Spielstand weiter). Der Knopf in der Leiste spielt sie sofort ein.
+let waitingW = null,
+  applying = false;
+async function applyUpdate(w) {
+  if (applying || !w) return;
+  applying = true;
+  try {
+    if (hooks.inGame()) {
+      const id = await hooks.save();
+      if (id) sessionStorage.setItem(RESUME, id);
+    }
+    sessionStorage.setItem(UPDATED, '1');
+  } catch (e) {}
+  w.postMessage('skipWaiting');
+  // falls der Wechsel ausbleibt, trotzdem neu laden
+  setTimeout(() => location.reload(), 2500);
+}
+function quietMoment() {
+  return !hooks.inGame() && $('#modal').hidden;
+}
+function onWaiting(w) {
+  if (!w || !navigator.serviceWorker.controller) return;
+  waitingW = w;
+  if (quietMoment()) return applyUpdate(w);
+  const b = $('#updBar');
+  b.hidden = false;
+  b.onclick = () => applyUpdate(w);
+}
+// Nach einem automatischen Update: Hinweis zeigen und den gespeicherten Spielstand wieder öffnen
+export function afterUpdate(resume) {
+  let id = null,
+    upd = false;
+  try {
+    id = sessionStorage.getItem(RESUME);
+    upd = !!sessionStorage.getItem(UPDATED);
+    sessionStorage.removeItem(RESUME);
+    sessionStorage.removeItem(UPDATED);
+  } catch (e) {}
+  const ver = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '';
+  if (id) resume(id);
+  if (upd) setTimeout(() => toast(`Epochen wurde auf Version ${ver} aktualisiert.`, 'good'), id ? 900 : 300);
+}
+export function initPwa(h) {
+  if (h) hooks = { ...hooks, ...h };
   if (native() || !topLevel()) return;
   // Speicher als dauerhaft markieren, damit der Browser Spielstände nicht aufräumt
   try {
@@ -46,12 +94,7 @@ export function initPwa() {
       .register('./sw.js')
       .then((reg) => {
         swReg = reg;
-        const offer = (w) => {
-          if (!w || !navigator.serviceWorker.controller) return;
-          const b = $('#updBar');
-          b.hidden = false;
-          b.onclick = () => w.postMessage('skipWaiting');
-        };
+        const offer = onWaiting;
         if (reg.waiting) offer(reg.waiting);
         reg.addEventListener('updatefound', () => {
           const w = reg.installing;
@@ -60,8 +103,24 @@ export function initPwa() {
               if (w.state === 'installed') offer(w);
             });
         });
-        // regelmäßig nach Updates sehen
-        setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
+        // nach Updates sehen: beim Start, stündlich und immer, wenn die App wieder in den Vordergrund kommt
+        // (auf dem iPhone wird eine installierte Web-App oft nur fortgesetzt, nicht neu gestartet)
+        const look = () => reg.update().catch(() => {});
+        setInterval(look, 60 * 60 * 1000);
+        let last = Date.now();
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') {
+            // ein wartendes Update einspielen, solange niemand hinschaut
+            if (waitingW) applyUpdate(waitingW);
+          } else if (Date.now() - last > 60 * 1000) {
+            last = Date.now();
+            look();
+          }
+        });
+        // zurück im Hauptmenü: wartendes Update gleich einspielen
+        new MutationObserver(() => {
+          if (waitingW && quietMoment()) applyUpdate(waitingW);
+        }).observe($('#start'), { attributes: true, attributeFilter: ['hidden'] });
       })
       .catch(() => {});
     let reloaded = false;
@@ -121,9 +180,7 @@ export async function checkUpdate() {
   toast('Suche nach einer neuen Version …');
   const take = (w) => {
     toast('Neue Version gefunden – wird geladen.', 'good');
-    w.postMessage('skipWaiting');
-    // falls der Wechsel ausbleibt, trotzdem neu laden
-    setTimeout(() => location.reload(), 2500);
+    applyUpdate(w);
   };
   try {
     await swReg.update();

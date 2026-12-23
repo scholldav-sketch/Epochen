@@ -1,5 +1,5 @@
 // Schriften lokal eingebettet (SIL Open Font License), damit das Spiel offline vollständig funktioniert
-import { initPwa, checkUpdate, installApp } from './ui/pwa.js';
+import { afterUpdate, initPwa, checkUpdate, installApp } from './ui/pwa.js';
 import { achCheck } from './ui/achieve.js';
 import { privacyModal } from './ui/legal.js';
 import { backupGame, initFolder } from './ui/backup.js';
@@ -69,7 +69,7 @@ import {
   visible,
   winProb,
 } from './rules/units.js';
-import { loadSave, migrate, save, setOnSaved, setOnSaveFail } from './save.js';
+import { loadSave, migrate, save, saveNow, setOnSaved, setOnSaveFail } from './save.js';
 import { G, P, SM, citiesOf, cityAt, civ, hooks, log, notes, room, unitAt, unitsOf } from './state.js';
 import { audience, dipModal, eventResult, nextOffer } from './ui/audience.js';
 import { resolveOffer } from './rules/events.js';
@@ -1266,7 +1266,15 @@ syncMode();
 new MutationObserver(syncMode).observe($('#start'), { attributes: true, attributeFilter: ['hidden'] });
 // Web-App, Sicherungsordner, Versionsnummer
 $('#verTxt').textContent = 'Version ' + __APP_VERSION__;
-initPwa();
+initPwa({
+  // läuft gerade eine Partie? Dann wird ein Update erst eingespielt, wenn die App im Hintergrund ist
+  inGame: () => $('#start').hidden && !!(G && G.tiles && !G.over),
+  save: async () => {
+    await saveNow();
+    return G.gid;
+  },
+});
+afterUpdate((id) => slotLoad(id));
 initFolder();
 // Jeder gespeicherte Spielstand geht auch in den Sicherungsordner (falls gewählt)
 setOnSaveFail(() =>

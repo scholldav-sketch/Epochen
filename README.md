@@ -177,6 +177,7 @@ Zuordnung in `TRACKS` (`audio.js`), Schlüssel = Zeitalter 0–4. Fehlt ein Zeit
 
 - `public/manifest.webmanifest`, `public/icons/` – Name, Symbole, Hochformat, eigenständiges Fenster.
 - `src/sw.js` – Service Worker; `vite.config.js` setzt die Versionsnummer ein und legt ihn als `dist/sw.js` ab. Spiel und Symbole werden vorab gespeichert, `index.html` zuerst aus dem Netz geholt (Updates), Musik beim ersten Abspielen gespeichert (auch Teilanfragen/Range für Audio).
+- **Automatische Updates (ab 2.5.2):** `pwa.js` sucht beim Start, stündlich und bei jeder Rückkehr in den Vordergrund nach einer neuen Version. Liegt eine bereit, wird sie im Hauptmenü sofort eingespielt; während einer Partie erst, wenn die App in den Hintergrund geht – vorher `saveNow()`, die Spielkennung steht in `sessionStorage` (`epochen-resume`), und `afterUpdate` öffnet nach dem Neustart denselben Spielstand und meldet die neue Version. Die Leiste „Neue Version verfügbar“ spielt sie sofort ein.
 - `src/ui/pwa.js` – Registrierung, Update-Leiste, Installationsknopf (`beforeinstallprompt`), iPhone-Hinweis, `navigator.storage.persist()`. Läuft nicht im Artefakt-Rahmen und nicht in der Capacitor-App.
 - `src/ui/backup.js` – Sicherungsordner über die File System Access API; Ordner-Handle in IndexedDB. Nach einem Neustart muss der Browser den Zugriff evtl. neu bestätigen („Zugriff erneuern“).
 
