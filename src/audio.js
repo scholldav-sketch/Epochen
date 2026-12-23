@@ -387,14 +387,14 @@ export function setSndVol(v) {
 
 // ---------- Musik: Titelstück im Hauptmenü, im Spiel Stücke je Zeitalter ----------
 // Die Dateien liegen neben der Seite (public/music) und werden nicht eingebettet.
-// Je Zeitalter: a = friedlich, b = angespannt (wird im Krieg bevorzugt).
+// Je Zeitalter: a = friedlich (a und c), b = angespannt (wird im Krieg bevorzugt).
 const TRACKS = {
   title: 'title',
   // Urzeit: kurze Elemente (Klopfen, Rufe, Summen), dazwischen kurze Pausen
   [-1]: { a: [1, 2, 3, 4, 5, 6].map((n) => `urzeit-${n}`) },
-  0: { a: ['antike-a'], b: ['antike-b'] },
-  1: { a: ['mittelalter-a'], b: ['mittelalter-b'] },
-  2: { a: ['renaissance-a'], b: ['renaissance-b'] },
+  0: { a: ['antike-a', 'antike-c'], b: ['antike-b'] },
+  1: { a: ['mittelalter-a', 'mittelalter-c'], b: ['mittelalter-b'] },
+  2: { a: ['renaissance-a', 'renaissance-c'], b: ['renaissance-b'] },
   3: { a: ['industrie-a'], b: ['industrie-b'] },
   4: { a: ['moderne-a'], b: ['moderne-b'] },
 };

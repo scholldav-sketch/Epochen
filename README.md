@@ -163,6 +163,7 @@ Die Stücke liegen in `public/music/` und werden **nicht** in die Einzeldatei ei
 | `title.mp3` | Hauptmenü, in Schleife |
 | `urzeit-1…6.mp3` | Urzeit (bis Sesshaftigkeit): kurze Elemente aus „Ajaba“, zufällig mit 3–10 s Pause |
 | `<zeitalter>-a.mp3` | im Spiel, friedlich |
+| `<zeitalter>-c.mp3` | zweites friedliches Stück (Antike, Mittelalter, Renaissance) |
 | `<zeitalter>-b.mp3` | im Spiel, angespannt – im Krieg zu 75 % gewählt, sonst zu 30 % |
 
 Zuordnung in `TRACKS` (`audio.js`), Schlüssel = Zeitalter 0–4. Fehlt ein Zeitalter, spielt das nächstfrühere. Zwischen zwei Stücken liegt eine Pause von 15–40 Sekunden. `musicMode('title'|'game')` folgt dem Startbildschirm, `musicUnlock()` nach der ersten Berührung, `setMusicVol(0–1)` über den Regler im Menü (0 = aus, gespeichert unter `epochen-music`). Der 🔊-Knopf im Startbildschirm schaltet nur die Musik.
