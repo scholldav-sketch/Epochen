@@ -85,6 +85,18 @@
   </head>
   <body>
     <style>
+      /* langes Drücken soll spielen, nicht Text markieren (auch nicht das iOS-Kontextmenü öffnen) */
+      body,
+      body * {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+      }
+      textarea,
+      input {
+        -webkit-user-select: text;
+        user-select: text;
+      }
       #app {
         display: grid;
         grid-template-rows: auto 1fr auto auto;
