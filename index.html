@@ -127,6 +127,15 @@
         font-size: 13px;
         white-space: nowrap;
       }
+      /* Zahl mit Zusatz untereinander, damit oben rechts Platz für Volk und Herrscher bleibt */
+      .chip .two {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.1;
+      }
+      .chip .two small {
+        font-size: 11px;
+      }
       .chip b {
         font-family: Rubik, sans-serif;
         font-size: 15px;
@@ -1064,6 +1073,21 @@
       }
       .stack .sti span {
         color: var(--ink);
+      }
+      .stack .sti .hpbar {
+        display: block;
+        width: 48px;
+        height: 6px;
+        border-radius: 3px;
+        background: #0b1c20;
+        overflow: hidden;
+      }
+      .stack .sti .hpbar i {
+        display: block;
+        height: 100%;
+      }
+      .stack .sti .hpn {
+        font-variant-numeric: tabular-nums;
       }
       .stack .sti.on {
         border-color: var(--ink);

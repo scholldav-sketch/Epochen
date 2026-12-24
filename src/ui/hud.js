@@ -77,9 +77,9 @@ export function topbar() {
   const pic = leaderPic(c.people, 0),
     pe = PEOPLES[c.people];
   $('#top').innerHTML =
-    `<div class="trow"><button class="chip" data-act="rank" aria-label="Übersicht der Reiche"><b>${G.turn}</b><small>${eraName(era)}</small><span aria-hidden="true">📊</span></button>
+    `<div class="trow"><button class="chip" data-act="rank" aria-label="Übersicht der Reiche"><span class="two"><b>${G.turn}</b><small>${eraName(era)}</small></span><span aria-hidden="true">📊</span></button>
 <button class="chip" data-act="hap" aria-label="Zufriedenheit">${face(h)}<b>${h > 0 ? '+' : ''}${h}</b></button>
-<button class="chip" data-act="fin" aria-label="Finanzen"><span class="d" style="background:#ffcf3a"></span><b>${fmt(c.gold)}</b><small style="${t.g < 0 ? 'color:var(--bad)' : ''}">${t.g >= 0 ? '+' : ''}${fmt(t.g)}</small></button>${(
+<button class="chip" data-act="fin" aria-label="Finanzen"><span class="d" style="background:#ffcf3a"></span><span class="two"><b>${fmt(c.gold)}</b><small style="${t.g < 0 ? 'color:var(--bad)' : ''}">${t.g >= 0 ? '+' : ''}${fmt(t.g)}</small></span></button>${(
       G.launches || []
     )
       .filter((l) => l.cid === 0 || met(0, l.cid))
@@ -391,7 +391,7 @@ function stackRow(u) {
   return `<div class="stack"><small>Auf diesem Feld (${us.length}/${STACK}):</small><div>${us
     .map(
       (x) =>
-        `<button class="sti${x === u ? ' on' : ''}" data-act="pick:${x.id}" aria-label="${UN[x.type].n}" style="color:${civ(x.civ).color}">${isvg(x.type, 30)}<span>${UN[x.type].n.split(' ')[0]}${x.mp > 0 ? '' : ' ✓'}</span></button>`,
+        `<button class="sti${x === u ? ' on' : ''}" data-act="pick:${x.id}" aria-label="${UN[x.type].n}, ${x.hp} LP" style="color:${civ(x.civ).color}">${isvg(x.type, 30)}<span>${UN[x.type].n.split(' ')[0]}${x.mp > 0 ? '' : ' ✓'}</span><i class="hpbar" aria-hidden="true"><i style="width:${x.hp}%;background:var(--${x.hp > 66 ? 'good' : x.hp > 33 ? 'warn' : 'bad'})"></i></i><span class="hpn">${x.hp} LP</span></button>`,
     )
     .join('')}</div></div>`;
 }
