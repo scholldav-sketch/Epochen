@@ -767,7 +767,7 @@ export function peopleModal(intro) {
   const uq = pe.uq ? UN[pe.uq] || BU[pe.uq] : null;
   openModal(
     intro ? `Du führst ${pe.adj === 'Ägypter' ? 'die Ägypter' : 'die ' + pe.adj}` : pe.adj,
-    `${pic ? `<img class="audimg" src="${pic}" alt="${L.n}">` : ''}
+    `${pic ? `<img class="leadimg" src="${pic}" alt="${L.n}">` : ''}
 <div class="motto" style="--pc:${c.color}"><p>„${MOTTO[c.people] || ''}“</p><small>– ${L.n}, Herrscher${/Königin|Fu Hao|Kubaba/.test(L.n) ? 'in' : ''} von ${pe.n}</small></div>
 <p class="sub">${pe.era}</p>
 <div class="lgi"><div><b>${pe.ab}</b><small>${pe.abd}</small></div></div>
