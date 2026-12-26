@@ -302,6 +302,10 @@ Eine Epoche vor der Antike, intern **Epoche −1** (`eraName(e)` in `data.js` li
 - **Alte Spielstände:** `migrate` gibt allen Reichen die Urzeit-Technologien, wenn `G.uz` fehlt.
 - Einheitensymbole für Jäger und Einbaum sind vorläufig (Bogenschütze, Galeere) bis zu eigenen Vorlagen.
 
+## Aggressivität der Gegner (2.10.0)
+
+In „Weitere Einstellungen“, gespeichert in `G.opt.agg`, Werte in `AGG` (`data.js`): Friedfertig, Ausgewogen (Standard, wie bisher), Angriffslustig, Kriegstreiber. Wirkt auf Groll-Schwelle, nötige Übermacht, Häufigkeit und frühesten Zeitpunkt von Kriegserklärungen und auf die Friedensbereitschaft. Gegen einen Raumschiffstart greifen die Gegner auf jeder Stufe ein.
+
 ## Flüsse und automatischer Ausbau (2.7.0)
 
 - **Flüsse** (`render/river.js`): Breite nach Zufluss, geschwungener Lauf, heller Kern, dunkles und grünes Ufer, Delta an der Mündung. Das Glitzern liegt auf der eigenen Ebene `#shimmer`, läuft nur auf sichtbaren Feldern und ist bei „Bewegung reduzieren“ aus.

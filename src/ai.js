@@ -1,5 +1,5 @@
 // Computergegner.
-import { DIFF, ID, RES, TE, UN, PEOPLES } from './data.js';
+import { DIFF, ID, RES, TE, UN, PEOPLES, AGG } from './data.js';
 import { aiInitiative } from './rules/events.js';
 import { dist, nbrs, ringR } from './hex.js';
 import { siteScore } from './map.js';
@@ -79,6 +79,7 @@ export function aiAiTrade(c, o) {
     G.deals.push({ a: c.id, b: o.id, la: null, lb: need, gpt: 3, until: G.turn + T30 });
 }
 export function aiDiplo(c) {
+  const lv = AGG[G.opt?.agg ?? 1];
   for (const o of G.civs) {
     if (o === c || !o.alive || o.rebel || !met(c.id, o.id)) continue;
     const d = dip(c.id, o.id),
@@ -93,11 +94,12 @@ export function aiDiplo(c) {
         continue;
       }
       if (o.ai) {
-        if (((r < 1.2 && 1 / r < 1.5) || tired) && rnd() < (tired ? 0.15 : 0.08)) makePeace(c.id, o.id);
+        if (((r < 1.2 && 1 / r < 1.5) || tired) && rnd() < (tired ? 0.15 : 0.08) * lv.peace)
+          makePeace(c.id, o.id);
       } else if (
         (c.people === 'caral' || r < 0.7 || (tired && r < 1.6)) &&
         !(G.offers || []).some((x) => x.from === c.id) &&
-        rnd() < (tired ? 0.15 : 0.2)
+        rnd() < (tired ? 0.15 : 0.2) * lv.peace
       )
         (G.offers = G.offers || []).push({
           type: 'peace',
@@ -106,15 +108,16 @@ export function aiDiplo(c) {
           gold: r < 0.4 ? Math.round(40 * SM()) : 0,
         });
     } else {
-      if (c.people === 'caral' || G.turn < d.until || G.turn < DIFF[G.diff ?? 1].war * SM()) continue;
+      if (c.people === 'caral' || G.turn < d.until || G.turn < DIFF[G.diff ?? 1].war * SM() * lv.start)
+        continue;
       const at = attitude(c, o),
         gd = G.diff ?? 1,
         ag = (PEOPLES[c.people] && PEOPLES[c.people].aggr) || 0; // Persönlichkeit: Angriffslust
       if (
-        at.v <= [-7, -5, -4][gd] + Math.round(ag * 3) &&
-        r >= [1.8, 1.5, 1.3][gd] - ag * 0.3 &&
+        at.v <= [-7, -5, -4][gd] + Math.round(ag * 3) + lv.at &&
+        r >= [1.8, 1.5, 1.3][gd] - ag * 0.3 + lv.r &&
         !G.civs.some((x) => x !== c && !x.rebel && x.alive && atWar(c.id, x.id)) &&
-        rnd() < [0.03, 0.05, 0.08][gd] * (1 + ag)
+        rnd() < [0.03, 0.05, 0.08][gd] * (1 + ag) * lv.p
       )
         declareWar(
           c.id,
@@ -126,11 +129,12 @@ export function aiDiplo(c) {
         );
       // Ehrgeiz: ein deutlich stärkerer Nachbar greift auch ohne Groll nach Land
       else if (
-        at.v <= 1 + Math.round(ag * 2) &&
-        r >= [2.0, 1.7, 1.45][gd] - ag * 0.3 &&
+        lv.greed &&
+        at.v <= 1 + Math.round(ag * 2) + lv.at &&
+        r >= [2.0, 1.7, 1.45][gd] - ag * 0.3 + lv.r &&
         citiesOf(o.id).some((x) => citiesOf(c.id).some((y) => dist(x.i, y.i) <= 8)) &&
         !G.civs.some((x) => x !== c && !x.rebel && x.alive && atWar(c.id, x.id)) &&
-        rnd() < [0.015, 0.03, 0.05][gd] * (1 + ag)
+        rnd() < [0.015, 0.03, 0.05][gd] * (1 + ag) * lv.p
       )
         declareWar(c.id, o.id, 'Gier nach eurem Land');
     }

@@ -21,7 +21,7 @@ import {
   snd,
   sndOn,
 } from './audio.js';
-import { BU, ICON, ICONF, ID, PEOPLES, PEOPLE_KEYS, TD, UN } from './data.js';
+import { BU, ICON, ICONF, ID, PEOPLES, PEOPLE_KEYS, TD, UN, AGG } from './data.js';
 import { drawLeader } from './render/leader.js';
 import heroImg from './assets/hero.webp';
 document.documentElement.style.setProperty('--hero', `url(${heroImg})`);
@@ -313,6 +313,7 @@ const mapOpt = {
   ru: 2,
   era: -1,
   res: 1,
+  agg: 1,
   vic: { herrschaft: true, kultur: true, wunder: true, raumschiff: true, punkte: true },
 };
 // Weitere Einstellungen: eigenes Fenster
@@ -326,6 +327,7 @@ const ADV = [
     -1,
   ],
   ['res', 'Ressourcen', ['Wenig', 'Normal', 'Viel'], 1],
+  ['agg', 'Aggressivität der Gegner', AGG.map((a) => a.n), 1],
   ['ev', 'Zufallsereignisse', ['Aus', 'Selten', 'Normal', 'Häufig'], 2],
   ['ru', 'Ruinen', ['Keine', 'Wenige', 'Normal', 'Viele'], 2],
 ];
@@ -340,10 +342,10 @@ function advSummary() {
 function advModal() {
   setModalKind('adv');
   const seg = ([k, n, o, , off = 0]) =>
-    `<div class="lbl">${n}</div><div class="seg${o.length > 4 ? ' wrap' : ''}">${o.map((t, i) => `<button data-act="advset:${k}:${i + off}" class="${mapOpt[k] === i + off ? 'on' : ''}" aria-pressed="${mapOpt[k] === i + off}">${t}</button>`).join('')}</div>`;
+    `<div class="lbl">${n}</div><div class="seg${o.length > 4 ? ' wrap' : ''}${k === 'agg' ? ' pairs' : ''}">${o.map((t, i) => `<button data-act="advset:${k}:${i + off}" class="${mapOpt[k] === i + off ? 'on' : ''}" aria-pressed="${mapOpt[k] === i + off}">${t}</button>`).join('')}</div>`;
   openModal(
     'Weitere Einstellungen',
-    `${seg(ADV[0])}<p class="hint">In der Urzeit beginnt jedes Volk ohne Landwirtschaft und mit einer Urzeit-Technologie; seine Antike-Technologien folgen mit der Sesshaftigkeit. Ein späteres Zeitalter beginnt mit allem Wissen der früheren Epochen, mehr Gold, einem zweiten Siedler und einem Arbeiter.</p>${seg(ADV[1])}${seg(ADV[2])}${seg(ADV[3])}
+    `${seg(ADV[0])}<p class="hint">In der Urzeit beginnt jedes Volk ohne Landwirtschaft und mit einer Urzeit-Technologie; seine Antike-Technologien folgen mit der Sesshaftigkeit. Ein späteres Zeitalter beginnt mit allem Wissen der früheren Epochen, mehr Gold, einem zweiten Siedler und einem Arbeiter.</p>${ADV.slice(1).map(seg).join('')}
 <div class="lbl">Siegbedingungen</div><div class="vchips">${VICS.map(([k, n]) => `<button class="vchip${mapOpt.vic[k] ? ' on' : ''}" data-act="advvic:${k}" aria-pressed="${mapOpt.vic[k]}">${n}</button>`).join('')}</div>
 <p class="hint">Abgewählte Siege zählen in dieser Partie nicht. Wer alle Rivalen besiegt, gewinnt immer. Ohne Punktesieg gibt es kein Rundenlimit.</p>
 <div class="acts"><button class="btn" data-act="advreset">Standard</button><button class="btn pri" data-act="mclose" style="flex:1">Fertig</button></div>`,
@@ -629,7 +631,7 @@ document.addEventListener('click', (e) => {
       advModal();
       break;
     case 'advreset':
-      Object.assign(mapOpt, { ev: 2, ru: 2, era: -1, res: 1 });
+      Object.assign(mapOpt, { ev: 2, ru: 2, era: -1, res: 1, agg: 1 });
       for (const [k] of VICS) mapOpt.vic[k] = true;
       showMapOpt();
       advModal();

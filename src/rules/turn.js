@@ -34,7 +34,14 @@ export function createGame(n, d, sp, pk, op, mo) {
       map: { size: mo.size ?? 1, type: mo.type || 'cont' },
       // Zufallsereignisse und Ruinen: 0 = aus/keine, 1 = selten/wenige, 2 = normal, 3 = häufig/viele
       // vic: Siegbedingungen an/aus; era: Startzeitalter (0–4); res: Ressourcen 0 wenig, 1 normal, 2 viel
-      opt: { ev: mo.ev ?? 2, ru: mo.ru ?? 2, vic: mo.vic || null, era: mo.era || 0, res: mo.res ?? 1 },
+      opt: {
+        ev: mo.ev ?? 2,
+        ru: mo.ru ?? 2,
+        vic: mo.vic || null,
+        era: mo.era || 0,
+        res: mo.res ?? 1,
+        agg: mo.agg ?? 1,
+      },
       hot: hum.length > 0,
       turn: 1,
       tiles: [],

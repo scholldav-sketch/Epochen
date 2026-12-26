@@ -1070,3 +1070,11 @@ Object.assign(ICON, {
   cbow: 'M7 3 Q17 12 7 21 M7 3 V21 M4 12 H20 M17 9 L20 12 L17 15',
   mgalley: 'M3 14 H21 L18 18 H6 Z M12 14 V3 M12 4 L18 11 H12 M2 14 L0.5 12',
 });
+
+// Aggressivität der Computergegner (0 friedfertig … 3 Kriegstreiber). Stufe 1 ist der Standard.
+export const AGG = [
+  { n: 'Friedfertig', at: -4, r: 0.6, p: 0.25, start: 1.6, peace: 1.8, greed: false },
+  { n: 'Ausgewogen', at: 0, r: 0, p: 1, start: 1, peace: 1, greed: true },
+  { n: 'Angriffslustig', at: 2, r: -0.25, p: 2, start: 0.75, peace: 0.7, greed: true },
+  { n: 'Kriegstreiber', at: 4, r: -0.5, p: 3.5, start: 0.5, peace: 0.4, greed: true },
+];

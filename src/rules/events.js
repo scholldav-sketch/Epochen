@@ -1,6 +1,6 @@
 // Regeln: Ereigniskarten, Ruinen, Initiativen der KI-Herrscher und zusätzliche Siegwege.
 // Reine Spiellogik – die Oberfläche zeigt Angebote aus G.offers an und ruft resolveOffer() auf.
-import { BU, DIFF, PEOPLES, RES, TD, TE, TER, UN } from '../data.js';
+import { BU, DIFF, PEOPLES, RES, TD, TE, TER, UN, AGG } from '../data.js';
 import { dist, nbrs, ringR } from '../hex.js';
 import { bestMil, happy, mkUnit } from './economy.js';
 import { atWar, attitude, declareWar, dip, met, power, spare, tradeCount } from './diplomacy.js';
@@ -1119,8 +1119,8 @@ function resolveIni(o, k) {
       }
       addAtt(c, 0, 'Forderung abgelehnt', -3, 30);
       if (
-        G.turn >= DIFF[G.diff ?? 1].war * SM() &&
-        rnd() < 0.25 + ((PEOPLES[c.people] || {}).aggr || 0) * 0.3
+        G.turn >= DIFF[G.diff ?? 1].war * SM() * AGG[G.opt?.agg ?? 1].start &&
+        rnd() < (0.25 + ((PEOPLES[c.people] || {}).aggr || 0) * 0.3) * [0.3, 1, 1.6, 2.4][G.opt?.agg ?? 1]
       ) {
         declareWar(c.id, 0, 'Ihr habt unsere Forderung abgelehnt');
         return 'Dann holen wir es uns mit Gewalt!';
